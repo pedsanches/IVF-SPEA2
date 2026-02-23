@@ -1,0 +1,18 @@
+\begin{table}[t]
+\caption{Ablation study: median IGD (IQR) over 30 runs. Symbols: $+$ = top-2c significantly better, $-$ = significantly worse, $\approx$ = no significant difference (Wilcoxon, $\alpha=0.05$). Best median per instance in \textbf{bold}.}
+\label{tab:ablation}
+\centering\scriptsize
+\begin{tabular}{lrrrr}
+\toprule
+Problem & IVF/SPEA2 (top-2c) & top-1c & top-4c & dominance \\
+\midrule
+ZDT1(M=2) & --- & --- & --- & --- \\
+WFG4(M=2) & \textbf{1.28(0.02)e-2} & --- & --- & --- \\
+DTLZ1(M=3) & \textbf{2.01(0.03)e-2} & --- & --- & --- \\
+DTLZ7(M=3) & \textbf{5.99(0.16)e-2} & --- & --- & --- \\
+MaF1(M=3) & --- & --- & --- & --- \\
+\midrule
+$+/\approx/-$ & --- & 0/0/0 & 0/0/0 & 0/0/0 \\
+\botrule
+\end{tabular}
+\end{table}

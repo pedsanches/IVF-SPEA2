@@ -1,0 +1,6 @@
+Problem,IVFSPEA2_formatted,IVFSPEA2_median,IVFSPEA2_indicator,IVFSPEA2ABL1C_formatted,IVFSPEA2ABL1C_median,IVFSPEA2ABL1C_indicator,IVFSPEA2ABL4C_formatted,IVFSPEA2ABL4C_median,IVFSPEA2ABL4C_indicator,IVFSPEA2ABLDOM_formatted,IVFSPEA2ABLDOM_median,IVFSPEA2ABLDOM_indicator,best_algo
+ZDT1(M=2),---,,,---,,,---,,,---,,,
+WFG4(M=2),1.28(0.02)e-2,0.012800070971432763,,---,,,---,,,---,,,IVFSPEA2
+DTLZ1(M=3),2.01(0.03)e-2,0.020102148607291682,,---,,,---,,,---,,,IVFSPEA2
+DTLZ7(M=3),5.99(0.16)e-2,0.059920283059668414,,---,,,---,,,---,,,IVFSPEA2
+MaF1(M=3),---,,,---,,,---,,,---,,,
