@@ -28,27 +28,34 @@ Open MATLAB, navigate to the project root, and run:
 % Add PlatEMO to path
 addpath(genpath('src/matlab/lib/PlatEMO'));
 
-% Add IVF-SPEA2 algorithm
-addpath('src/matlab/ivf_spea2');
-
 % Launch PlatEMO GUI
 platemo
 ```
+
+Important: the canonical IVF/SPEA2 implementation used by experiment scripts and
+submission reruns is:
+
+- `src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2`
+
+The directory `src/matlab/ivf_spea2` is a legacy mirror and should not be added
+to the MATLAB path for canonical runs.
 
 Or run experiments programmatically:
 
 ```matlab
 addpath(genpath('src/matlab/lib/PlatEMO'));
-addpath('src/matlab/ivf_spea2');
-run('src/matlab/lib/PlatEMO/run_experiment.m');
+run('experiments/run_ivfspea2_all_benchmarks_submission.m');
 ```
 
 ### 3. Analyze Results
 
 ```bash
 source .venv/bin/activate
-python src/python/analysis/script.py
+python src/python/analysis/compute_iqr_tables.py
 ```
+
+For the submission-alignment package, use the scripts listed in
+`docs/submission_rerun_protocol.md` and `docs/submission_progress_plan.md`.
 
 ### 4. Run Tests
 
@@ -82,12 +89,12 @@ ivfspea2/
 │   └── metrics/             # Computed metrics
 ├── src/
 │   ├── matlab/
-│   │   ├── ivf_spea2/       # IVF-SPEA2 algorithm (core)
+│   │   ├── ivf_spea2/       # Legacy mirror (non-canonical)
 │   │   │   ├── IVFSPEA2.m   # Main algorithm class
 │   │   │   ├── IVF.m        # IVF operator
 │   │   │   ├── CalFitness.m # SPEA2 fitness calculation
 │   │   │   └── EnvironmentalSelection.m
-│   │   └── lib/PlatEMO/     # PlatEMO framework
+│   │   └── lib/PlatEMO/     # PlatEMO framework + canonical IVF-SPEA2
 │   └── python/
 │       └── analysis/        # Analysis & visualization scripts
 ├── tests/
@@ -119,6 +126,15 @@ For the current submission rerun and evidence alignment workflow:
 - `docs/submission_rerun_protocol.md` — frozen protocol, integrity rules, and acceptance criteria.
 - `docs/submission_progress_plan.md` — progress planning, workstreams, risks, and execution cadence.
 - `scripts/monitor_submission_progress.sh` — offline progress monitor for isolated submission runs.
+
+## 🔒 Implementation Source Of Truth
+
+- Canonical algorithm path:
+  - `src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2`
+- To verify path precedence inside MATLAB:
+  - `which IVFSPEA2 -all`
+- Expected canonical first hit:
+  - `.../src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2/IVFSPEA2.m`
 
 ## 📖 References
 

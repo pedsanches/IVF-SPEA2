@@ -10,6 +10,9 @@ Companion progress document: `docs/submission_progress_plan.md`.
 - Submission runs are isolated by run-id range and tag to prevent mixing with historical files.
 - RWMOP9 must use robust post-processing for IGD (empirical PF), not direct `GetOptimum` IGD interpretation.
 - Manuscript claims and tables must be updated only after matrix completion and artifact regeneration.
+- Canonical IVF/SPEA2 code path is inside PlatEMO:
+  - `src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2`
+- Do not add `src/matlab/ivf_spea2` for canonical reruns (legacy mirror; can shadow classes).
 
 ## Fixed defaults (frozen)
 - Algorithm: `IVFSPEA2`
@@ -44,6 +47,12 @@ Companion progress document: `docs/submission_progress_plan.md`.
    - `experiments/validate_ivfspea2_submission_matrix.m`
 3. RWMOP9 robust post-processing (IGD vs empirical PF):
    - `experiments/process_rwmop9.m`
+
+## Path precedence verification (required)
+- Before long reruns, verify in MATLAB:
+  - `which IVFSPEA2 -all`
+- The first resolution must be:
+  - `.../src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2/IVFSPEA2.m`
 
 ## Integrity checks
 - Resume-safe execution (skips existing files by exact name pattern).

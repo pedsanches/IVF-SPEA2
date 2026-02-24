@@ -56,6 +56,11 @@ Deliver a fully reproducible, submission-ready evidence package for IVF/SPEA2 us
   - `generate_per_instance_tables.py` → `results/tables/igd_per_instance_M2.tex`, `igd_per_instance_M3.tex` (with modern_baselines)
 - Manifest updated: all Option C rows set to `FROZEN`, `LastValidatedAt` 2026-02-21.
 
+## Checkpoint (2026-02-23)
+- WS5 reproducibility hardening:
+  - documented canonical IVF/SPEA2 code path inside PlatEMO and explicit no-shadow rule for `src/matlab/ivf_spea2`.
+  - added MATLAB verification step `which IVFSPEA2 -all` to protocol and README.
+
 ## Checkpoint (2026-02-19)
 - WS1 confirmed complete via `scripts/monitor_submission_progress.sh`: 5200/5200 files, 52/52 complete.
 - WS2 regenerated and confirmed:

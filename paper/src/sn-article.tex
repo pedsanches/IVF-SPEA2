@@ -50,10 +50,12 @@
 \usepackage{textcomp}%
 \usepackage{manyfoot}%
 \usepackage{booktabs}%
+\usepackage{tabularx}%
 \usepackage{algorithm}%
 \usepackage{algorithmicx}%
 \usepackage{algpseudocode}%
 \usepackage{listings}%
+\usepackage[section]{placeins}%
 %%%%
 
 %%%%%=============================================================================%%%%
@@ -82,6 +84,14 @@
 \newtheorem{definition}{Definition}%
 
 \raggedbottom
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\hypersetup{hypertexnames=false}
 %%\unnumbered% uncomment this for unnumbered level heads
 
 \begin{document}
@@ -112,7 +122,7 @@
 \affil[3]{\orgdiv{Department}, \orgname{Organization}, \orgaddress{\street{Street}, \city{City}, \postcode{610101}, \state{State}, \country{Country}}}
 
 \abstract{%
-	Multi-objective optimization problems (MOPs) require approximating a set of non-dominated solutions that balances conflicting objectives under limited evaluation budgets. Although SPEA2 remains a widely adopted baseline due to its elitist archiving and density-aware fitness assignment, its search dynamics can stagnate on challenging landscapes where locally promising regions become penalized by density pressure. This paper presents IVF/SPEA2, a controlled hybridization of SPEA2 with the In Vitro Fertilization (IVF) procedure, in which IVF is activated under a fixed function evaluation budget and aligned with SPEA2's fitness-and-archiving logic through a relaxed acceptance criterion based on SPEA2 fitness ranking. Experiments were conducted in PlatEMO using ZDT, DTLZ, WFG, MaF, and RWMOP benchmark suites. Performance was assessed using IGD and validated via the Wilcoxon rank-sum test over 100 independent runs per configuration. Ablation experiments isolate the contribution of the top-$2c$ father selection rule, and a multi-problem sensitivity analysis identifies stable parameter regions across diverse front geometries. The results indicate that IVF/SPEA2 achieves statistically significant improvements over canonical SPEA2 in a substantial fraction of instances while maintaining competitive behavior across diverse problem classes, with gains remaining problem-dependent. These findings support that a carefully budgeted memetic intensification can complement SPEA2 without disrupting its diversity mechanisms.%
+	Multi-objective optimization problems (MOPs) require approximating a set of non-dominated solutions that balances conflicting objectives under limited evaluation budgets. Although SPEA2 remains a widely adopted baseline due to its elitist archiving and density-aware fitness assignment, its search dynamics can stagnate on challenging landscapes where locally promising regions become penalized by density pressure. This paper presents IVF/SPEA2, a controlled hybridization of SPEA2 with the In Vitro Fertilization (IVF) procedure, in which IVF is activated under a fixed function evaluation budget and aligned with SPEA2's fitness-and-archiving logic through a relaxed acceptance criterion based on SPEA2 fitness ranking. Experiments were conducted in PlatEMO using ZDT, DTLZ, WFG, MaF, and RWMOP benchmark suites, with the main synthetic benchmark including both established and additional baselines (AGE-MOEA-II and AR-MOEA). Performance was assessed primarily using IGD and validated by unadjusted Wilcoxon rank-sum tests over 100 runs per synthetic configuration (with robust 60-run recomputation for the engineering RWMOP suite), with a Holm-Bonferroni robustness check for the primary IVF/SPEA2-versus-SPEA2 comparison. A multi-problem sensitivity analysis identifies stable parameter regions, while the ablation evidence on the top-$2c$ father selection rule is analyzed on strict common-run subsets due to uneven local run availability. The results show that IVF/SPEA2 frequently improves over canonical SPEA2, but with reduced significance counts under multiplicity control and with clear problem-dependent failure cases. These findings support IVF/SPEA2 as a useful but non-universal memetic enhancement whose benefits depend on landscape structure and statistical interpretation choices.%
 }
 
 \keywords{memetic computing, SPEA2, in vitro fertilization, multiobjective optimization, Pareto front}
@@ -135,7 +145,7 @@ This work investigates a controlled hybridization of SPEA2 with an IVF module, r
 
 The central hypothesis of this study is that the controlled intensification provided by IVF can complement the global search capabilities of SPEA2 under a fixed evaluation budget, leading to improved Pareto front approximation in specific classes of problems. At the same time, it is explicitly assumed that such improvements are problem-dependent and sensitive to key IVF parameters, and therefore cannot be generalized across all MOPs. Accordingly, this work focuses on benchmark-based evaluation and emphasizes mechanistic interpretation of both successful and unsuccessful cases.
 
-The contributions of this paper are fourfold. First, it presents a principled IVF/SPEA2 hybridization strategy that explicitly accounts for the interaction between IVF-based intensification and SPEA2’s density-based fitness assignment. Second, it provides a systematic experimental evaluation on widely used benchmark suites and a constrained engineering problem (RWMOP9), highlighting both gains and failures relative to canonical SPEA2 under identical evaluation budgets. Third, it includes an ablation study that isolates the effect of the top-$2c$ father selection rule against alternative selection strategies, and a multi-problem parameter sensitivity analysis that identifies stable operating regions for the key IVF parameters. Fourth, it frames parameter sensitivity and problem dependence as intrinsic properties of the hybrid method, thereby delineating its scope of validity and positioning it clearly within the landscape of memetic and hybrid evolutionary algorithms.
+The contributions of this paper are threefold. First, it presents a principled IVF/SPEA2 hybridization strategy that explicitly accounts for the interaction between IVF-based intensification and SPEA2’s density-based fitness assignment. Second, it provides a systematic experimental evaluation on widely used benchmark suites and a constrained engineering RWMOP set (RWMOP9, RWMOP21, and RWMOP8), including both established and additional baselines, and highlights both gains and failures relative to canonical SPEA2 under identical evaluation budgets and multiplicity-aware statistical interpretation. Third, it provides a multi-problem parameter sensitivity analysis that identifies stable operating regions for the key IVF parameters, and reports conservative ablation evidence on the top-$2c$ father selection rule using strict common-run filtering with explicit scope boundaries.
 
 \section{Related Work}\label{sec:related}
 
@@ -184,7 +194,7 @@ The AR operator proceeds as follows within each activated generation:
 		      \end{cases}
 	      \]
 	      with $u \sim \mathcal{U}(0,1)$. Per variable, the sign of the $\beta$ term is chosen uniformly at random, and $\beta$ is set to $1$ (i.e., no crossover effect) with probability $0.5$, following the standard SBX formulation. In AR mode, no mutation is applied to the mothers prior to crossover.
-	\item \textbf{Selection and cycling.} All offspring are evaluated and combined with the current population. Environmental selection (Section~\ref{subsec:adaptation}) is applied to restore the population to size $N$. If a surviving offspring ranks within the top $2 \lceil c \cdot N \rceil$ individuals by $F(i)$, it becomes the new father for a subsequent IVF cycle; otherwise, the IVF procedure terminates for the current generation.
+	\item \textbf{Selection and cycling.} All offspring are evaluated and combined with the current population. Environmental selection (Section~\ref{subsec:adaptation}) is applied to restore the population to size $N$. Let $x^*$ be the surviving offspring with the lowest SPEA2 fitness. A new IVF cycle is started only if $F(x^*) < F(\text{father})$; in that case, $x^*$ becomes the new father. Otherwise, the IVF procedure terminates for the current generation.
 
 	      \textbf{Tie-breaking.} When multiple surviving offspring share the same fitness value, the offspring with the lowest index in the fitness-sorted population is selected as the new father (i.e., ties are broken by rank order after environmental selection).
 
@@ -211,7 +221,11 @@ The AR operator proceeds as follows within each activated generation:
 		\State Generate offspring by crossing father with each mother via SBX ($\eta_c=20$, $p_c=1$); evaluate
 		\State $FE \gets FE + |$Mothers$|$; $FE_{\text{IVF}} \gets FE_{\text{IVF}} + |$Mothers$|$; $F \gets F + |$Mothers$|$
 		\State Combine offspring with $P_t \cup \bar{P}_{t+1}$; apply environmental selection to restore size $N$
-		\State $x^* \gets$ surviving offspring with lowest $F(i)$
+		\State $S \gets$ surviving IVF offspring after environmental selection
+		\If{$|S| = 0$}
+		\State \textbf{break} \Comment{No surviving IVF offspring}
+		\EndIf
+		\State $x^* \gets \arg\min_{x \in S} F(x)$
 		\If{$F(x^*) < F(\text{father})$}
 		\State father $\gets x^*$ \Comment{Cycle continues with improved father}
 		\Else
@@ -252,7 +266,7 @@ is the raw fitness based on dominance strength, and
 \]
 is the density estimation based on the $k$-th nearest neighbor distance. The cycle continuation criterion checks whether the best surviving offspring achieves $F(x^*) < F(\text{father})$; if so, $x^*$ becomes the new father and a subsequent cycle is initiated. This strict improvement requirement ensures that IVF cycles are productive---each cycle must produce a solution that is demonstrably better than the previous father under SPEA2’s combined convergence-and-diversity metric, preventing wasteful cycles when intensification stagnates.
 
-The factor $2$ in the father selection range $\min(2 \lceil c \cdot N \rceil, N)$ is not arbitrary but serves a structural purpose: it allows the father to be drawn from a pool twice as large as the mother set, providing genetic material from individuals that are competitive but not necessarily the highest-ranked. This asymmetry between a broader father pool and a more selective mother pool increases the expected diversity of crossover offspring while keeping mothers concentrated in the high-fitness region. The sensitivity of this factor is examined through ablation experiments (Section~\ref{subsec:ablation}).
+The factor $2$ in the father selection range $\min(2 \lceil c \cdot N \rceil, N)$ is not arbitrary but serves a structural purpose: it allows the father to be drawn from a pool twice as large as the mother set, providing genetic material from individuals that are competitive but not necessarily the highest-ranked. This asymmetry between a broader father pool and a more selective mother pool increases the expected diversity of crossover offspring while keeping mothers concentrated in the high-fitness region. The sensitivity of this factor is examined through a conservative, common-run ablation analysis (Section~\ref{subsec:ablation}).
 
 \subsection{IVF Module Stages}\label{subsec:ivf-stages}
 The IVF method operates through four stages within IVF/SPEA2:
@@ -276,66 +290,77 @@ Overall, IVF/SPEA2 preserves SPEA2’s elitist evolutionary flow while introduci
 \section{Experimental Setup}\label{sec:setup}
 
 \subsection{Platform and Algorithms}\label{subsec:platform}
-Experiments were conducted using the PlatEMO platform \cite{platemo} in MATLAB to compare the proposed IVF/SPEA2 algorithm with established multi-objective evolutionary algorithms, namely SPEA2 \cite{zitzler2001spea2}, MFO-SPEA2, SPEA2+SDE, NSGA-II \cite{deb2002fast}, NSGA-III \cite{deb2014nsga3}, and MOEA/D \cite{zhang2007moead}. The benchmark algorithms were executed using their default parameter settings as defined in PlatEMO version 24.2.0.2923080.
+Experiments were conducted using the PlatEMO platform \cite{platemo} in MATLAB to compare the proposed IVF/SPEA2 algorithm with both established and additional multi-objective evolutionary algorithms: SPEA2 \cite{zitzler2001spea2}, MFO-SPEA2, SPEA2+SDE, NSGA-II \cite{deb2002fast}, NSGA-III \cite{deb2014nsga3}, MOEA/D \cite{zhang2007moead}, AGE-MOEA-II, and AR-MOEA. The benchmark algorithms were executed using their default parameter settings as defined in PlatEMO version 24.2.0.2923080.
+
+For AGE-MOEA-II and AR-MOEA, archived local synthetic-benchmark runs provide complete coverage of the 51 benchmark instances (100 runs each), allowing direct instance-wise comparisons under the same population size and function evaluation budget.
 
 For the IVF module in IVF/SPEA2, the operator instantiated in the experiments is Assisted Recombination (AR), with configurations grounded in prior studies: Collection Size $c = 0.11$ (11\% of the population size) and Execution Rate $r = 0.10$ (10\% of evaluations). Table~\ref{tab:params} consolidates all algorithmic parameters.
 
-\begin{table}[t]
-	\caption{Complete algorithmic parameter settings. All algorithms use PlatEMO defaults unless stated otherwise. Variation operators: SBX crossover ($p_c=1$, $\eta_c=20$) and polynomial mutation ($p_m=1/D$, $\eta_m=20$) via \texttt{OperatorGA}; MOEA/D uses \texttt{OperatorGAhalf} (identical operator parameters, single offspring per pair).}\label{tab:params}
+\begin{table*}[t]
+	\caption{Complete algorithmic parameter settings used in this study (PlatEMO defaults unless stated otherwise).}\label{tab:params}
 	\centering
 	\scriptsize
-	\begin{tabular}{llr}
+	\renewcommand{\arraystretch}{0.92}
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.1cm}@{}}
 		\toprule
-		Parameter                             & Value                                                    & Scope          \\
+		Parameter                             & Value                                                    & Scope                     \\
 		\midrule
-		\multicolumn{3}{l}{\textit{Shared experimental protocol}}                                                         \\
-		Population size ($N$)                 & 100                                                      & All algorithms \\
-		Max.\ evaluations ($FE_{\max}$)       & 100{,}000                                                & All algorithms \\
-		Independent runs                      & 100                                                      & All algorithms \\
-		SBX crossover ($p_c$, $\eta_c$)       & $1$, $20$                                                & All algorithms \\
-		Polynomial mutation ($p_m$, $\eta_m$) & $1/D$, $20$                                              & All algorithms \\
-		Mating selection                      & Binary tournament                                        & All algorithms \\
+		\multicolumn{3}{@{}l@{}}{\textit{Shared experimental protocol}}                                                              \\
+		Population size ($N$)                 & 100                                                      & All algorithms            \\
+		Max.\ evaluations ($FE_{\max}$)       & 100{,}000                                                & All algorithms            \\
+		Independent runs (synthetic suites)   & 100                                                      & All algorithms            \\
+		Independent runs (RWMOP robust)       & 60                                                       & RWMOP9/21/8 IGD$_{PF}$/HV \\
+		SBX crossover ($p_c$, $\eta_c$)       & $1$, $20$                                                & All algorithms            \\
+		Polynomial mutation ($p_m$, $\eta_m$) & $1/D$, $20$                                              & All algorithms            \\
+		Mating selection                      & Binary tournament                                        & All algorithms            \\
 		\midrule
-		\multicolumn{3}{l}{\textit{SPEA2}}                                                                                \\
-		Archive size ($\bar{N}$)              & $N$                                                      &                \\
-		Density estimator                     & $k$-th NN ($k=\lfloor\sqrt{2N}\rfloor$)                  &                \\
-		Algorithm-specific parameters         & None                                                     &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{SPEA2}}                                                                                     \\
+		Archive size ($\bar{N}$)              & $N$                                                      &                           \\
+		Density estimator                     & $k$-th NN ($k=\lfloor\sqrt{2N}\rfloor$)                  &                           \\
+		Algorithm-specific parameters         & None                                                     &                           \\
 		\midrule
-		\multicolumn{3}{l}{\textit{MFO-SPEA2}}                                                                            \\
-		Archive size ($\bar{N}$)              & $N$                                                      &                \\
-		Algorithm-specific parameters         & None (default multiform framework)                       &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{MFO-SPEA2}}                                                                                 \\
+		Archive size ($\bar{N}$)              & $N$                                                      &                           \\
+		Algorithm-specific parameters         & None (default multiform framework)                       &                           \\
 		\midrule
-		\multicolumn{3}{l}{\textit{SPEA2+SDE}}                                                                            \\
-		Archive size ($\bar{N}$)              & $N$                                                      &                \\
-		Density estimator                     & Shift-based (SDE)                                        &                \\
-		Algorithm-specific parameters         & None                                                     &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{SPEA2+SDE}}                                                                                 \\
+		Archive size ($\bar{N}$)              & $N$                                                      &                           \\
+		Density estimator                     & Shift-based (SDE)                                        &                           \\
+		Algorithm-specific parameters         & None                                                     &                           \\
 		\midrule
-		\multicolumn{3}{l}{\textit{NSGA-II}}                                                                              \\
-		Selection                             & Non-dominated sorting + crowding distance                &                \\
-		Algorithm-specific parameters         & None                                                     &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{NSGA-II}}                                                                                   \\
+		Selection                             & Non-dominated sorting + crowding distance                &                           \\
+		Algorithm-specific parameters         & None                                                     &                           \\
 		\midrule
-		\multicolumn{3}{l}{\textit{NSGA-III}}                                                                             \\
-		Reference points                      & Das--Dennis simplex lattice                              &                \\
-		$N$ adjustment                        & Rounded to match reference point count                   &                \\
-		Algorithm-specific parameters         & None                                                     &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{NSGA-III}}                                                                                  \\
+		Reference points                      & Das--Dennis simplex lattice                              &                           \\
+		$N$ adjustment                        & Rounded to match reference point count                   &                           \\
+		Algorithm-specific parameters         & None                                                     &                           \\
 		\midrule
-		\multicolumn{3}{l}{\textit{MOEA/D}}                                                                               \\
-		Aggregation function                  & PBI (penalty $\theta=5$)                                 &                \\
-		Weight vectors                        & Das--Dennis ($N$ adjusted to vector count)               &                \\
-		Neighborhood size ($T$)               & $\lceil N/10 \rceil$                                     &                \\
-		Variation operator                    & \texttt{OperatorGAhalf}                                  &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{MOEA/D}}                                                                                    \\
+		Aggregation function                  & PBI (penalty $\theta=5$)                                 &                           \\
+		Weight vectors                        & Das--Dennis ($N$ adjusted to vector count)               &                           \\
+		Neighborhood size ($T$)               & $\lceil N/10 \rceil$                                     &                           \\
+		Variation operator                    & \texttt{OperatorGAhalf}                                  &                           \\
 		\midrule
-		\multicolumn{3}{l}{\textit{IVF/SPEA2}}                                                                            \\
-		Archive size ($\bar{N}$)              & $N$                                                      &                \\
-		IVF operator                          & AR (SBX, $\eta_c=20$, $p_c=1$; no mutation)              &                \\
-		Collection size ($c$)                 & $0.11$ ($11\%$ of $N$)                                   &                \\
-		Execution rate ($r$)                  & $0.10$ ($10\%$)                                          &                \\
-		Max.\ IVF cycles ($\ell$)             & $3$                                                      &                \\
-		Father selection range                & Top $\min(2\lceil c \cdot N\rceil, N)$ by $F(i)$         &                \\
-		Cycle continuation                    & Strict fitness improvement ($F(x^*) < F(\text{father})$) &                \\
+		\multicolumn{3}{@{}l@{}}{\textit{AGE-MOEA-II}}                                                                               \\
+		Algorithm-specific parameters         & None (PlatEMO default)                                   &                           \\
+		\midrule
+		\multicolumn{3}{@{}l@{}}{\textit{AR-MOEA}}                                                                                   \\
+		Algorithm-specific parameters         & None (PlatEMO default)                                   &                           \\
+		\midrule
+		\multicolumn{3}{@{}l@{}}{\textit{IVF/SPEA2}}                                                                                 \\
+		Archive size ($\bar{N}$)              & $N$                                                      &                           \\
+		IVF operator                          & AR (SBX, $\eta_c=20$, $p_c=1$; no mutation)              &                           \\
+		Collection size ($c$)                 & $0.11$ ($11\%$ of $N$)                                   &                           \\
+		Execution rate ($r$)                  & $0.10$ ($10\%$)                                          &                           \\
+		Max.\ IVF cycles ($\ell$)             & $3$                                                      &                           \\
+		Father selection range                & Top $\min(2\lceil c \cdot N\rceil, N)$ by $F(i)$         &                           \\
+		Cycle continuation                    & Strict fitness improvement ($F(x^*) < F(\text{father})$) &                           \\
 		\botrule
-	\end{tabular}
-\end{table}
+	\end{tabularx}
+\end{table*}
 
 
 \subsection{Benchmark Suites}\label{subsec:benchmarks}
@@ -345,172 +370,242 @@ The evaluation encompassed multiple benchmark suites selected for complementary 
 	\item \textbf{DTLZ} extends evaluation to scalable objective counts and increasing dimensionality.
 	\item \textbf{WFG} introduces transformations yielding complex geometries with characteristics such as non-separability, multimodality, and asymmetry.
 	\item \textbf{MaF} provides many-objective optimization problems that challenge traditional approaches.
-	\item \textbf{RWMOP} (Real-World Multi-Objective Problems) \cite{kumar2021benchmark} offers constrained engineering optimization problems with realistic objective interactions and feasibility landscapes. In this study, we use RWMOP9 (Four Bar Plane Truss), a bi-objective structural optimization problem, to assess IVF/SPEA2 beyond synthetic suites.
+	\item \textbf{RWMOP} (Real-World Multi-Objective Problems) \cite{kumar2021benchmark} offers constrained engineering optimization problems with realistic objective interactions and feasibility landscapes. In this study, we use three RWMOP instances (RWMOP9, RWMOP21, and RWMOP8) to assess IVF/SPEA2 beyond synthetic suites.
 \end{itemize}
 
+\subsection{Engineering Problem Selection Protocol}\label{subsec:engineering-selection}
+To reduce selection bias in the real-world validation, engineering instances were defined through a two-stage protocol before the MAIN comparison. The candidate pool was the PlatEMO RWMOP collection (RWMOP1--RWMOP50), restricted to instances with $M\in\{2,3\}$ under the same budget used in the main experiments.
+
+Stage 1 (feasibility probe) runs IVF/SPEA2 once per candidate and records whether feasible non-dominated solutions are produced. Stage 2 (screening) runs the full baseline set on shortlisted candidates and evaluates: (i) strict common-run coverage after run-ID matching, (ii) feasible-run rate, and (iii) metric availability for IGD$_{PF}$ and HV.
+
+The inclusion rules for the MAIN engineering suite are: (1) common-run matching can support $n=60$ for all algorithms, (2) no degenerate feasibility pattern for IVF/SPEA2 (e.g., systematic zero-feasible runs), and (3) representation of both objective settings ($M=2$ and $M=3$). Applying this protocol selected RWMOP21 ($M=2$) and RWMOP8 ($M=3$). RWMOP9 was additionally retained as a pre-specified continuity benchmark from earlier manuscript versions, enabling direct comparability of the robust recomputation pipeline. Notably, this final set includes an unfavorable case for IVF/SPEA2 (RWMOP8), which helps limit positive-selection bias.
+
 \subsection{Performance Metric}\label{subsec:metric}
-Performance was assessed using the Inverted Generational Distance (IGD), a widely adopted indicator measuring both convergence and diversity by computing the distance between the obtained Pareto front approximation and a reference set representing the true Pareto-optimal front. Lower IGD values indicate better performance, reflecting solutions that are both well-distributed and close to the optimal front.
+Performance was assessed primarily using the Inverted Generational Distance (IGD), which measures both convergence and diversity by computing distances between the obtained approximation set and a reference Pareto set. Lower IGD values indicate better performance, reflecting solutions that are both well-distributed and close to the reference front.
+
+IGD was selected as the primary indicator because it enables consistent per-instance comparisons across heterogeneous benchmark suites under fixed evaluation budgets. To reduce overinterpretation from a single statistic, we report medians and interquartile ranges (IQR), complement significance tests with effect-size visualization ($A_{12}$), and explicitly discuss cases where practical degradation and statistical significance disagree.
+
+HV data availability in the archived synthetic runs is uneven: for $M=2$, HV is available for IVF/SPEA2, SPEA2, NSGA-II, NSGA-III, MOEA/D, and SPEA2+SDE across all 28 instances, but not for MFO-SPEA2; for $M=3$, HV was not stored in the archived result files. Accordingly, we report a partial IGD--HV robustness check (IVF/SPEA2 vs.\ SPEA2, $M=2$) and leave full-suite HV validation as future work.
 
 \subsection{Statistical Analysis and Protocol}\label{subsec:stats}
-For statistical validation, the Wilcoxon rank-sum test was applied to compare algorithmic performance using IGD values. Statistical significance was established at $p < 0.05$.
+For statistical validation, the Wilcoxon rank-sum test was applied to compare algorithmic performance using IGD values. Statistical significance was established at $p < 0.05$. Unless otherwise stated, table symbols ($+$, $-$, $=$) correspond to these unadjusted pairwise tests.
 
-Due to the stochastic nature of the algorithms, each test configuration was executed 100 times for IVF/SPEA2 and for each compared algorithm (SPEA2, MFO-SPEA2, SPEA2+SDE, NSGA-II, NSGA-III, and MOEA/D), with performance data collected per run using IGD.
+To account for multiplicity in the primary claim (IVF/SPEA2 vs. SPEA2 across instances), we also performed a Holm--Bonferroni correction separately for $M=2$ and $M=3$. This correction is used as a robustness analysis and is reported alongside the unadjusted counts in Section~\ref{subsec:results-spea2}.
+
+Due to the stochastic nature of the algorithms, each synthetic benchmark configuration was executed 100 times for IVF/SPEA2 and for each compared algorithm (SPEA2, MFO-SPEA2, SPEA2+SDE, NSGA-II, NSGA-III, MOEA/D, AGE-MOEA-II, and AR-MOEA), with performance data collected per run using IGD. For robust engineering post-processing (RWMOP9, RWMOP21, and RWMOP8), 60 complete final-population runs per algorithm were used to keep matched coverage for both IGD (against empirical PF) and HV.
 
 \subsection{Threats to validity}\label{subsec:validity}
-\textbf{Internal validity.} IVF/SPEA2 adopts IVF parameters ($c=0.11$, $r=0.10$) grounded in prior IVF studies. Although this choice supports a controlled evaluation under a fixed budget, different parameterizations could alter the observed gains. To mitigate stochastic effects, all algorithms were executed 100 independent runs per configuration and compared through nonparametric statistical testing.
+\textbf{Internal validity.} IVF/SPEA2 adopts IVF parameters ($c=0.11$, $r=0.10$) grounded in prior IVF studies. Although this choice supports a controlled evaluation under a fixed budget, different parameterizations could alter the observed gains. To mitigate stochastic effects, synthetic-suite configurations use 100 independent runs per algorithm and are compared through nonparametric statistical testing; the robust engineering re-analysis uses 60 complete runs per algorithm with identical metric recomputation rules.
 
-\textbf{Construct validity.} Performance is measured using IGD, which captures both convergence and diversity relative to a reference set. While IGD is widely used in multi-objective optimization, conclusions may vary under alternative indicators (e.g., hypervolume) or under different reference set resolutions.
+\textbf{Construct validity.} Performance is measured primarily using IGD, which captures both convergence and diversity relative to a reference set. While IGD is widely used in multi-objective optimization, conclusions may vary under alternative indicators (e.g., hypervolume), especially on instances with irregular fronts or high distributional dispersion. The present study partially mitigates this risk with IQR reporting, effect-size analysis, and an explicit IGD--HV cross-check for $M=2$ (Section~\ref{subsec:igd-hv-m2}), but does not provide full HV coverage across all algorithms and objective counts.
 
-\textbf{Conclusion validity.} The Wilcoxon rank-sum test with $p<0.05$ is used to assess significance across runs. Multiple comparisons across many instances can inflate false discovery rates; therefore, results are interpreted primarily as evidence of problem-dependent behavior rather than universal dominance.
+\textbf{Conclusion validity.} The Wilcoxon rank-sum test with $p<0.05$ is used to assess significance across runs. Because multiple comparisons across many instances can inflate false discoveries, we additionally report Holm--Bonferroni-adjusted outcomes for the primary IVF/SPEA2-versus-SPEA2 comparison. This adjustment reduces the number of significant wins, indicating that part of the raw gains are small-effect and should be interpreted conservatively.
 
-\textbf{External validity.} The evaluation focuses on synthetic benchmark suites (ZDT, DTLZ, WFG, MaF) and one constrained engineering problem (RWMOP9), which provide controlled diversity of front geometries but may not fully represent real-world objective interactions. The engineering benchmark serves as a robustness check on a single problem; broader validation across multiple real-world problems with higher-dimensional objectives would strengthen external validity. Additionally, the ablation study covers five representative instances with incomplete variant data, limiting the generalizability of conclusions about the father selection rule. The IVF/SPEA2 implementation within PlatEMO improves reproducibility but framework-level choices (including IVF operator details) can influence outcomes; using a standard platform mitigates this risk.%
+\textbf{External validity.} The evaluation focuses on synthetic benchmark suites (ZDT, DTLZ, WFG, MaF) and three constrained engineering problems (RWMOP9, RWMOP21, RWMOP8), which provide controlled diversity of front geometries but may not fully represent real-world objective interactions. The current scope is limited to $M=2$ and $M=3$; therefore, conclusions should not be extrapolated to higher-dimensional many-objective settings without additional evidence. The engineering suite expands robustness beyond a single case, but broader validation across additional real-world domains and higher-dimensional objectives would further strengthen external validity. Additionally, the ablation study covers five representative instances but relies on common-run subsets with uneven sample sizes ($n=30$ for three instances and $n=5$ for two), limiting the generalizability of conclusions about the father selection rule. The IVF/SPEA2 implementation within PlatEMO improves reproducibility but framework-level choices (including IVF operator details) can influence outcomes; using a standard platform mitigates this risk.%
 
 
 
 \section{Results}\label{sec:results}
 
-This section reports the empirical performance of IVF/SPEA2 under the IVF settings ($c = 0.11$, $r = 0.10$), first against its canonical host (SPEA2) and then in comparison to other established algorithms.
+This section reports the empirical performance of IVF/SPEA2 under the IVF settings ($c = 0.11$, $r = 0.10$), first against its canonical host (SPEA2) and then in comparison to other baselines.
+
+To make the evidence trail explicit, Table~\ref{tab:claims_summary} consolidates the main claim-relevant counts before the detailed tables and figures. Unless otherwise stated, entries are wins/losses/ties from IVF/SPEA2's perspective.
+
+\begin{table}[t]
+	\caption{Claim-oriented summary of the main quantitative evidence. Counts are wins/losses/ties from IVF/SPEA2's perspective unless noted.}
+	\label{tab:claims_summary}
+	\centering
+	\scriptsize
+	\begin{tabular}{lcc}
+		\toprule
+		Evidence block                              & $M=2$             & $M=3$   \\
+		\midrule
+		IVF/SPEA2 vs. SPEA2 (IGD, unadjusted)       & 16/0/12           & 15/2/6  \\
+		IVF/SPEA2 vs. SPEA2 (IGD, Holm)             & 11/0/17           & 10/1/12 \\
+		IVF/SPEA2 vs. SPEA2 (HV, unadjusted / Holm) & 13/2/13 ; 11/1/16 & --      \\
+		IVF/SPEA2 vs. AGE-MOEA-II (IGD)             & 24/1/3            & 8/13/2  \\
+		IVF/SPEA2 vs. AR-MOEA (IGD)                 & 8/18/2            & 16/2/5  \\
+		\botrule
+	\end{tabular}
+\end{table}
 
 \subsection{Primary Comparison: IVF/SPEA2 vs.\ SPEA2}\label{subsec:results-spea2}
-To establish fundamental performance characteristics, we first present a direct comparison between IVF/SPEA2 and SPEA2. The win criterion is defined as a statistically significant improvement according to the Wilcoxon rank-sum test ($p < 0.05$) applied to IGD values.
+To establish fundamental performance characteristics, we first present a direct comparison between IVF/SPEA2 and SPEA2. The primary table symbols are based on unadjusted Wilcoxon rank-sum tests ($p < 0.05$) applied to IGD values.
 
-Across bi-objective instances ($M=2$), IVF/SPEA2 achieves statistically significant improvements in 16 out of 28 test instances (57.1\%) with no statistically significant degradations. For tri-objective instances ($M=3$), IVF/SPEA2 obtains 15 wins (65.2\%) against 2 losses (8.7\%). These results indicate that IVF/SPEA2 can improve SPEA2 in many cases, while its benefits remain problem-dependent.
+Using unadjusted Wilcoxon tests, IVF/SPEA2 achieves statistically significant improvements in 16 out of 28 bi-objective instances (57.1\%) with no losses, and 15 wins (65.2\%) against 2 losses (8.7\%) for tri-objective instances. Under Holm--Bonferroni correction for the same IVF/SPEA2-versus-SPEA2 instance-wise hypotheses, the counts become 11/0/17 ($M=2$) and 10/1/12 ($M=3$) for wins/losses/ties. This confirms that the hybrid retains a positive trend, but with more conservative evidence after multiplicity control.
+
+\subsubsection{Partial IGD--HV Robustness Check \texorpdfstring{($M=2$)}{(M=2)}}\label{subsec:igd-hv-m2}
+Using the archived HV data available for all 28 bi-objective instances, we repeated the IVF/SPEA2-versus-SPEA2 per-instance comparison with the same statistical protocol (Wilcoxon rank-sum, $\alpha=0.05$; Holm--Bonferroni robustness check). For HV (higher is better), the unadjusted counts are 13/2/13 (wins/losses/ties), and the Holm-adjusted counts are 11/1/16.
+
+Compared with IGD on the same $M=2$ instances (16/0/12 raw; 11/0/17 Holm), the direction labels agree in 21 of 28 cases. The main discordances are WFG2 and MaF4, where IGD indicates ties while HV favors SPEA2. This cross-check supports the overall positive profile of IVF/SPEA2 in $M=2$, while confirming that metric-dependent conclusions occur on specific instances and should be interpreted conservatively.
+
+The engineering suite in Section~\ref{subsec:engineering} shows a similar non-equivalence pattern: IVF/SPEA2 is strongest by IGD on RWMOP9, balanced on RWMOP21, and mostly outperformed on RWMOP8, with indicator-dependent reversals across problems. Therefore, we treat metric triangulation as a boundary condition for interpretation rather than forcing a single-indicator ranking.
 
 
 
-\subsection{Comparison Against Established Algorithms}\label{subsec:results-baselines}
-To contextualize performance within the broader landscape of MOEAs, we compare IVF/SPEA2 against NSGA-II, NSGA-III, MOEA/D, MFO-SPEA2, and SPEA2+SDE, using SPEA2 as the reference baseline. Table~\ref{tab:pairwise_vs_spea2} summarizes wins ($+$), losses ($-$), and ties ($=$) based on the Wilcoxon rank-sum test applied to IGD.
+\subsection{Comparison Against Established and Recent Baselines}\label{subsec:results-baselines}
+To contextualize performance within the broader MOEA landscape, we compare IVF/SPEA2 against seven baselines: MFO-SPEA2, SPEA2+SDE, NSGA-II, NSGA-III, MOEA/D, AGE-MOEA-II, and AR-MOEA, using SPEA2 as the reference baseline. Table~\ref{tab:pairwise_vs_spea2} summarizes wins ($+$), losses ($-$), and ties ($=$) based on unadjusted Wilcoxon rank-sum tests applied to IGD.
 
-As shown in Table~\ref{tab:pairwise_vs_spea2}, IVF/SPEA2 is the only algorithm that achieves zero losses against SPEA2 in the bi-objective setting, with 16 statistically significant improvements. While NSGA-III obtains 18 wins for $M=2$, it incurs 9 losses and drops to only 7 wins against 16 losses for $M=3$. In contrast, IVF/SPEA2 maintains 15 wins with only 2 losses in the tri-objective case, indicating more consistent behavior across dimensionalities.
+As shown in Table~\ref{tab:pairwise_vs_spea2}, IVF/SPEA2 is the only algorithm with zero losses against SPEA2 in the bi-objective setting (16/0/12), and it remains positive in tri-objective problems (15/2/6). The two added baselines show objective-dependent behavior: AGE-MOEA-II is weak in $M=2$ (2/24/2) but competitive in $M=3$ (11/7/5), while AR-MOEA is strong in $M=2$ (18/8/2) and weak in $M=3$ (3/18/2).
 \begin{table}[t]
-	\caption{Comparison of algorithms vs.\ SPEA2 using IGD and Wilcoxon rank-sum test ($p<0.05$).}\label{tab:pairwise_vs_spea2}%
+	\caption{Comparison of algorithms vs.\ SPEA2 using IGD and unadjusted Wilcoxon rank-sum tests ($p<0.05$).}\label{tab:pairwise_vs_spea2}%
 	\centering
 	\begin{tabular}{lrrr}
 		\toprule
-		Algorithm & $+$ & $-$ & $=$        \\
+		Algorithm   & $+$ & $-$ & $=$      \\
 		\midrule
 		\multicolumn{4}{l}{\textbf{$M=2$}} \\
-		IVF/SPEA2 & 16  & 0   & 12         \\
-		MFO-SPEA2 & 6   & 0   & 22         \\
-		SPEA2+SDE & 7   & 0   & 21         \\
-		NSGA-II   & 13  & 11  & 4          \\
-		NSGA-III  & 18  & 9   & 1          \\
-		MOEA/D    & 17  & 11  & 0          \\
+		IVF/SPEA2   & 16  & 0   & 12       \\
+		MFO-SPEA2   & 3   & 1   & 24       \\
+		SPEA2+SDE   & 0   & 28  & 0        \\
+		NSGA-II     & 1   & 26  & 1        \\
+		NSGA-III    & 18  & 8   & 2        \\
+		MOEA/D      & 8   & 18  & 2        \\
+		AGE-MOEA-II & 2   & 24  & 2        \\
+		AR-MOEA     & 18  & 8   & 2        \\
 		\midrule
 		\multicolumn{4}{l}{\textbf{$M=3$}} \\
-		IVF/SPEA2 & 15  & 2   & 6          \\
-		MFO-SPEA2 & 6   & 2   & 15         \\
-		SPEA2+SDE & 6   & 2   & 15         \\
-		NSGA-II   & 9   & 11  & 3          \\
-		NSGA-III  & 7   & 16  & 0          \\
-		MOEA/D    & 10  & 13  & 0          \\
+		IVF/SPEA2   & 15  & 2   & 6        \\
+		MFO-SPEA2   & 2   & 3   & 18       \\
+		SPEA2+SDE   & 3   & 19  & 1        \\
+		NSGA-II     & 1   & 22  & 0        \\
+		NSGA-III    & 4   & 18  & 1        \\
+		MOEA/D      & 0   & 22  & 1        \\
+		AGE-MOEA-II & 11  & 7   & 5        \\
+		AR-MOEA     & 3   & 18  & 2        \\
+		\botrule
+	\end{tabular}
+\end{table}
+
+To directly compare the proposed method against the two added baselines, Table~\ref{tab:ivf_vs_modern} reports IVF/SPEA2-versus-baseline counts. IVF/SPEA2 outperforms AGE-MOEA-II in $M=2$ (24/1/3) and AR-MOEA in $M=3$ (16/2/5), but underperforms against AR-MOEA in $M=2$ (8/18/2) and against AGE-MOEA-II in $M=3$ (8/13/2). This reinforces that relative ranking is strongly objective-count dependent.
+
+\begin{table}[t]
+	\caption{Direct comparison of IVF/SPEA2 against added baselines using IGD and unadjusted Wilcoxon rank-sum tests ($p<0.05$). Counts are wins/losses/ties from IVF/SPEA2's perspective.}\label{tab:ivf_vs_modern}%
+	\centering
+	\begin{tabular}{lrrr}
+		\toprule
+		Baseline    & $+$ & $-$ & $=$      \\
+		\midrule
+		\multicolumn{4}{l}{\textbf{$M=2$}} \\
+		AGE-MOEA-II & 24  & 1   & 3        \\
+		AR-MOEA     & 8   & 18  & 2        \\
+		\midrule
+		\multicolumn{4}{l}{\textbf{$M=3$}} \\
+		AGE-MOEA-II & 8   & 13  & 2        \\
+		AR-MOEA     & 16  & 2   & 5        \\
 		\botrule
 	\end{tabular}
 \end{table}
 
 \subsection{Detailed Results Across Benchmark Suites}\label{subsec:results-detailed}
-Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} report median IGD values per benchmark instance for the bi-objective and tri-objective settings, respectively. Statistical indicators adjacent to IVF/SPEA2 values denote statistically significant superiority ($+$), equivalence ($=$), or inferiority ($-$) relative to SPEA2 under the Wilcoxon rank-sum test ($p < 0.05$). All configurations use population size $N=100$ and evaluation budget $\mathrm{FE}=100{,}000$.
+Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} report median IGD values per benchmark instance for the bi-objective and tri-objective settings, respectively, now including AGE-MOEA-II and AR-MOEA. Following the reviewer presentation request, IVF/SPEA2 is placed in the rightmost column. Statistical indicators are from unadjusted Wilcoxon rank-sum tests ($p < 0.05$) and are reported from IVF/SPEA2's perspective in every baseline column ($+$ win, $-$ loss, $=$ tie for IVF/SPEA2 against the column algorithm). The IVF/SPEA2 column reports medians without an indicator. All configurations use population size $N=100$ and evaluation budget $\mathrm{FE}=100{,}000$.
 
 In the bi-objective setting (Table~\ref{tab:igd_m2_detailed}), IVF/SPEA2 achieves statistically significant improvements in 16 out of 28 instances with no observed deterioration. Across ZDT, the method improves upon SPEA2 in four of five instances. In the DTLZ suite, gains are observed on DTLZ1--DTLZ3, DTLZ5, and DTLZ6, while DTLZ4 and DTLZ7 remain statistically equivalent. Among WFG problems, results are more mixed, with ties predominating due to the complexity of non-separable, multimodal landscapes.
-\begin{table*}[t]
-	\caption{Comparison of IGD (median) between IVF/SPEA2 and baselines for $M=2$ (ZDT1--ZDT6, DTLZ1--DTLZ7, WFG1--WFG9, and MaF1--MaF7). Symbols $+$, $-$, and $=$ denote statistically significant superiority, inferiority, or equivalence relative to SPEA2 under the Wilcoxon rank-sum test ($p<0.05$).}\label{tab:igd_m2_detailed}%
-	\centering
-	\scriptsize
-	\setlength{\tabcolsep}{3.2pt}
-	\resizebox{\textwidth}{!}{%
-		\begin{tabular}{lrrrrrrrr}
-			\toprule
-			Problem & $D$ & IVF/SPEA2                        & MFO-SPEA2                        & SPEA2+SDE                        & NSGA-II                          & NSGA-III                         & MOEA/D                           & SPEA2                        \\
-			\midrule
-			ZDT1    & 30  & \(\,3.9091\times 10^{-3}\,^{+}\) & \(\,3.9324\times 10^{-3}\,^{+}\) & \(\,4.2415\times 10^{-3}\,^{-}\) & \(\,4.8135\times 10^{-3}\,^{-}\) & \(\,3.8879\times 10^{-3}\,^{+}\) & \(\,3.9895\times 10^{-3}\,^{-}\) & \(\,3.9725\times 10^{-3}\,\) \\
-			ZDT2    & 30  & \(\,3.9041\times 10^{-3}\,^{=}\) & \(\,3.9269\times 10^{-3}\,^{=}\) & \(\,6.0190\times 10^{-3}\,^{-}\) & \(\,4.8843\times 10^{-3}\,^{-}\) & \(\,3.8070\times 10^{-3}\,^{+}\) & \(\,4.0017\times 10^{-3}\,^{-}\) & \(\,3.9132\times 10^{-3}\,\) \\
-			ZDT3    & 30  & \(\,4.8535\times 10^{-3}\,^{+}\) & \(\,4.8859\times 10^{-3}\,^{=}\) & \(\,5.2992\times 10^{-3}\,^{-}\) & \(\,5.4302\times 10^{-3}\,^{-}\) & \(\,6.1267\times 10^{-3}\,^{-}\) & \(\,1.2082\times 10^{-2}\,^{-}\) & \(\,4.9225\times 10^{-3}\,\) \\
-			ZDT4    & 10  & \(\,3.8438\times 10^{-3}\,^{+}\) & \(\,3.8335\times 10^{-3}\,^{+}\) & \(\,4.2477\times 10^{-3}\,^{-}\) & \(\,4.5402\times 10^{-3}\,^{-}\) & \(\,3.8949\times 10^{-3}\,^{-}\) & \(\,4.8355\times 10^{-3}\,^{-}\) & \(\,3.8632\times 10^{-3}\,\) \\
-			ZDT6    & 10  & \(\,3.0782\times 10^{-3}\,^{+}\) & \(\,3.0847\times 10^{-3}\,^{+}\) & \(\,3.4256\times 10^{-3}\,^{-}\) & \(\,3.6734\times 10^{-3}\,^{-}\) & \(\,3.0013\times 10^{-3}\,^{+}\) & \(\,3.5386\times 10^{-3}\,^{-}\) & \(\,3.0951\times 10^{-3}\,\) \\
-			DTLZ1   & 6   & \(\,1.8274\times 10^{-3}\,^{+}\) & \(\,1.8366\times 10^{-3}\,^{=}\) & \(\,1.9998\times 10^{-3}\,^{-}\) & \(\,2.2062\times 10^{-3}\,^{-}\) & \(\,1.7860\times 10^{-3}\,^{+}\) & \(\,1.7866\times 10^{-3}\,^{+}\) & \(\,1.8341\times 10^{-3}\,\) \\
-			DTLZ2   & 11  & \(\,4.1387\times 10^{-3}\,^{+}\) & \(\,4.1742\times 10^{-3}\,^{=}\) & \(\,9.6713\times 10^{-3}\,^{-}\) & \(\,5.1248\times 10^{-3}\,^{-}\) & \(\,3.9660\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.1810\times 10^{-3}\,\) \\
-			DTLZ3   & 11  & \(\,4.1941\times 10^{-3}\,^{+}\) & \(\,4.2814\times 10^{-3}\,^{=}\) & \(\,1.0069\times 10^{-2}\,^{-}\) & \(\,5.3101\times 10^{-3}\,^{-}\) & \(\,4.2241\times 10^{-3}\,^{=}\) & \(\,4.4009\times 10^{-3}\,^{=}\) & \(\,4.2939\times 10^{-3}\,\) \\
-			DTLZ4   & 11  & \(\,4.1576\times 10^{-3}\,^{=}\) & \(\,4.1664\times 10^{-3}\,^{=}\) & \(\,9.8278\times 10^{-3}\,^{-}\) & \(\,5.2006\times 10^{-3}\,^{-}\) & \(\,3.9662\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.1648\times 10^{-3}\,\) \\
-			DTLZ5   & 11  & \(\,4.1432\times 10^{-3}\,^{+}\) & \(\,4.1708\times 10^{-3}\,^{=}\) & \(\,1.0040\times 10^{-2}\,^{-}\) & \(\,5.0335\times 10^{-3}\,^{-}\) & \(\,3.9660\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.1741\times 10^{-3}\,\) \\
-			DTLZ6   & 11  & \(\,4.0691\times 10^{-3}\,^{+}\) & \(\,4.0862\times 10^{-3}\,^{=}\) & \(\,9.5098\times 10^{-3}\,^{-}\) & \(\,5.6503\times 10^{-3}\,^{-}\) & \(\,3.9660\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.0931\times 10^{-3}\,\) \\
-			DTLZ7   & 21  & \(\,4.7817\times 10^{-3}\,^{=}\) & \(\,4.7290\times 10^{-3}\,^{=}\) & \(\,5.2461\times 10^{-3}\,^{-}\) & \(\,5.3784\times 10^{-3}\,^{-}\) & \(\,5.1155\times 10^{-3}\,^{-}\) & \(\,7.3954\times 10^{-3}\,^{-}\) & \(\,4.7743\times 10^{-3}\,\) \\
-			WFG1    & 11  & \(\,1.2123\times 10^{-2}\,^{+}\) & \(\,1.0933\times 10^{-1}\,^{-}\) & \(\,4.0805\times 10^{-2}\,^{-}\) & \(\,2.1513\times 10^{-2}\,^{+}\) & \(\,9.6925\times 10^{-2}\,^{-}\) & \(\,3.2948\times 10^{-2}\,^{-}\) & \(\,2.9251\times 10^{-2}\,\) \\
-			WFG2    & 11  & \(\,1.1092\times 10^{-2}\,^{=}\) & \(\,1.0983\times 10^{-2}\,^{=}\) & \(\,1.3551\times 10^{-2}\,^{-}\) & \(\,1.2888\times 10^{-2}\,^{-}\) & \(\,1.3849\times 10^{-2}\,^{-}\) & \(\,4.3051\times 10^{-2}\,^{-}\) & \(\,1.1077\times 10^{-2}\,\) \\
-			WFG3    & 11  & \(\,1.1996\times 10^{-2}\,^{=}\) & \(\,1.1975\times 10^{-2}\,^{=}\) & \(\,1.3096\times 10^{-2}\,^{-}\) & \(\,1.4471\times 10^{-2}\,^{-}\) & \(\,1.1343\times 10^{-2}\,^{+}\) & \(\,1.3815\times 10^{-2}\,^{-}\) & \(\,1.2036\times 10^{-2}\,\) \\
-			WFG4    & 11  & \(\,1.2761\times 10^{-2}\,^{+}\) & \(\,1.2921\times 10^{-2}\,^{=}\) & \(\,3.2335\times 10^{-2}\,^{-}\) & \(\,1.5283\times 10^{-2}\,^{-}\) & \(\,1.2233\times 10^{-2}\,^{+}\) & \(\,1.5896\times 10^{-2}\,^{-}\) & \(\,1.2891\times 10^{-2}\,\) \\
-			WFG5    & 11  & \(\,6.3535\times 10^{-2}\,^{+}\) & \(\,6.3653\times 10^{-2}\,^{=}\) & \(\,7.5654\times 10^{-2}\,^{-}\) & \(\,6.5339\times 10^{-2}\,^{-}\) & \(\,6.3370\times 10^{-2}\,^{+}\) & \(\,6.9752\times 10^{-2}\,^{-}\) & \(\,6.3653\times 10^{-2}\,\) \\
-			WFG6    & 11  & \(\,8.4645\times 10^{-2}\,^{=}\) & \(\,8.5944\times 10^{-2}\,^{=}\) & \(\,9.0430\times 10^{-2}\,^{-}\) & \(\,8.1863\times 10^{-2}\,^{=}\) & \(\,8.2999\times 10^{-2}\,^{=}\) & \(\,8.1766\times 10^{-2}\,^{=}\) & \(\,7.6357\times 10^{-2}\,\) \\
-			WFG7    & 11  & \(\,1.3391\times 10^{-2}\,^{+}\) & \(\,1.3672\times 10^{-2}\,^{=}\) & \(\,3.2030\times 10^{-2}\,^{-}\) & \(\,1.6980\times 10^{-2}\,^{-}\) & \(\,1.2234\times 10^{-2}\,^{+}\) & \(\,1.5391\times 10^{-2}\,^{-}\) & \(\,1.3713\times 10^{-2}\,\) \\
-			WFG8    & 11  & \(\,1.0741\times 10^{-1}\,^{=}\) & \(\,1.0690\times 10^{-1}\,^{=}\) & \(\,1.1317\times 10^{-1}\,^{-}\) & \(\,1.0893\times 10^{-1}\,^{-}\) & \(\,1.0541\times 10^{-1}\,^{+}\) & \(\,1.0875\times 10^{-1}\,^{-}\) & \(\,1.0748\times 10^{-1}\,\) \\
-			WFG9    & 11  & \(\,1.6238\times 10^{-2}\,^{=}\) & \(\,1.5510\times 10^{-2}\,^{=}\) & \(\,3.2450\times 10^{-2}\,^{-}\) & \(\,1.8524\times 10^{-2}\,^{-}\) & \(\,1.4531\times 10^{-2}\,^{+}\) & \(\,3.0985\times 10^{-2}\,^{-}\) & \(\,1.5919\times 10^{-2}\,\) \\
-			MaF1    & 11  & \(\,3.7724\times 10^{-3}\,^{+}\) & \(\,3.8007\times 10^{-3}\,^{=}\) & \(\,3.9789\times 10^{-3}\,^{-}\) & \(\,4.6277\times 10^{-3}\,^{-}\) & \(\,3.5707\times 10^{-3}\,^{+}\) & \(\,3.5706\times 10^{-3}\,^{+}\) & \(\,3.8039\times 10^{-3}\,\) \\
-			MaF2    & 11  & \(\,2.1457\times 10^{-3}\,^{+}\) & \(\,2.1783\times 10^{-3}\,^{=}\) & \(\,2.3809\times 10^{-3}\,^{-}\) & \(\,2.7588\times 10^{-3}\,^{-}\) & \(\,2.0068\times 10^{-3}\,^{+}\) & \(\,2.0121\times 10^{-3}\,^{+}\) & \(\,2.1890\times 10^{-3}\,\) \\
-			MaF3    & 11  & \(\,4.3975\times 10^{-3}\,^{=}\) & \(\,4.3869\times 10^{-3}\,^{=}\) & \(\,7.7584\times 10^{-3}\,^{-}\) & \(\,4.9079\times 10^{-3}\,^{-}\) & \(\,6.4275\times 10^{-3}\,^{-}\) & \(\,1.1239\times 10^{-2}\,^{-}\) & \(\,4.2022\times 10^{-3}\,\) \\
-			MaF4    & 11  & \(\,1.2679\times 10^{-2}\,^{=}\) & \(\,1.2608\times 10^{-2}\,^{=}\) & \(\,4.0880\times 10^{-2}\,^{-}\) & \(\,1.5525\times 10^{-2}\,^{-}\) & \(\,3.5083\times 10^{-2}\,^{-}\) & \(\,1.8710\times 10^{-1}\,^{-}\) & \(\,1.2665\times 10^{-2}\,\) \\
-			MaF5    & 11  & \(\,1.2946\times 10^{-2}\,^{=}\) & \(\,1.2871\times 10^{-2}\,^{=}\) & \(\,3.2827\times 10^{-2}\,^{-}\) & \(\,1.5951\times 10^{-2}\,^{-}\) & \(\,1.2231\times 10^{-2}\,^{+}\) & \(\,1.3102\times 10^{-2}\,^{-}\) & \(\,1.2854\times 10^{-2}\,\) \\
-			MaF6    & 11  & \(\,4.0666\times 10^{-3}\,^{+}\) & \(\,4.0761\times 10^{-3}\,^{=}\) & \(\,1.0025\times 10^{-2}\,^{-}\) & \(\,4.9620\times 10^{-3}\,^{-}\) & \(\,3.9661\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.0892\times 10^{-3}\,\) \\
-			MaF7    & 21  & \(\,4.7520\times 10^{-3}\,^{=}\) & \(\,4.7574\times 10^{-3}\,^{=}\) & \(\,5.1753\times 10^{-3}\,^{-}\) & \(\,5.4252\times 10^{-3}\,^{-}\) & \(\,5.1169\times 10^{-3}\,^{-}\) & \(\,7.3810\times 10^{-3}\,^{-}\) & \(\,4.7840\times 10^{-3}\,\) \\
-			\botrule
-		\end{tabular}
-	}% end resizebox
-\end{table*}
+\input{../../results/tables/igd_m2_detailed_with_modern_table.tex}
+\iffalse
+	\begin{table*}[t]
+		\caption{Comparison of IGD (median) between IVF/SPEA2 and baselines for $M=2$ (ZDT1--ZDT6, DTLZ1--DTLZ7, WFG1--WFG9, and MaF1--MaF7). Symbols $+$, $-$, and $=$ denote statistically significant superiority, inferiority, or equivalence relative to SPEA2 under unadjusted Wilcoxon rank-sum tests ($p<0.05$).}\label{tab:igd_m2_detailed}%
+		\centering
+		\scriptsize
+		\setlength{\tabcolsep}{3.2pt}
+		\resizebox{\textwidth}{!}{%
+			\begin{tabular}{lrrrrrrrr}
+				\toprule
+				Problem & $D$ & IVF/SPEA2                        & MFO-SPEA2                        & SPEA2+SDE                        & NSGA-II                          & NSGA-III                         & MOEA/D                           & SPEA2                        \\
+				\midrule
+				ZDT1    & 30  & \(\,3.9091\times 10^{-3}\,^{+}\) & \(\,3.9324\times 10^{-3}\,^{+}\) & \(\,4.2415\times 10^{-3}\,^{-}\) & \(\,4.8135\times 10^{-3}\,^{-}\) & \(\,3.8879\times 10^{-3}\,^{+}\) & \(\,3.9895\times 10^{-3}\,^{-}\) & \(\,3.9725\times 10^{-3}\,\) \\
+				ZDT2    & 30  & \(\,3.9041\times 10^{-3}\,^{=}\) & \(\,3.9269\times 10^{-3}\,^{=}\) & \(\,6.0190\times 10^{-3}\,^{-}\) & \(\,4.8843\times 10^{-3}\,^{-}\) & \(\,3.8070\times 10^{-3}\,^{+}\) & \(\,4.0017\times 10^{-3}\,^{-}\) & \(\,3.9132\times 10^{-3}\,\) \\
+				ZDT3    & 30  & \(\,4.8535\times 10^{-3}\,^{+}\) & \(\,4.8859\times 10^{-3}\,^{=}\) & \(\,5.2992\times 10^{-3}\,^{-}\) & \(\,5.4302\times 10^{-3}\,^{-}\) & \(\,6.1267\times 10^{-3}\,^{-}\) & \(\,1.2082\times 10^{-2}\,^{-}\) & \(\,4.9225\times 10^{-3}\,\) \\
+				ZDT4    & 10  & \(\,3.8438\times 10^{-3}\,^{+}\) & \(\,3.8335\times 10^{-3}\,^{+}\) & \(\,4.2477\times 10^{-3}\,^{-}\) & \(\,4.5402\times 10^{-3}\,^{-}\) & \(\,3.8949\times 10^{-3}\,^{-}\) & \(\,4.8355\times 10^{-3}\,^{-}\) & \(\,3.8632\times 10^{-3}\,\) \\
+				ZDT6    & 10  & \(\,3.0782\times 10^{-3}\,^{+}\) & \(\,3.0847\times 10^{-3}\,^{+}\) & \(\,3.4256\times 10^{-3}\,^{-}\) & \(\,3.6734\times 10^{-3}\,^{-}\) & \(\,3.0013\times 10^{-3}\,^{+}\) & \(\,3.5386\times 10^{-3}\,^{-}\) & \(\,3.0951\times 10^{-3}\,\) \\
+				DTLZ1   & 6   & \(\,1.8274\times 10^{-3}\,^{+}\) & \(\,1.8366\times 10^{-3}\,^{=}\) & \(\,1.9998\times 10^{-3}\,^{-}\) & \(\,2.2062\times 10^{-3}\,^{-}\) & \(\,1.7860\times 10^{-3}\,^{+}\) & \(\,1.7866\times 10^{-3}\,^{+}\) & \(\,1.8341\times 10^{-3}\,\) \\
+				DTLZ2   & 11  & \(\,4.1387\times 10^{-3}\,^{+}\) & \(\,4.1742\times 10^{-3}\,^{=}\) & \(\,9.6713\times 10^{-3}\,^{-}\) & \(\,5.1248\times 10^{-3}\,^{-}\) & \(\,3.9660\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.1810\times 10^{-3}\,\) \\
+				DTLZ3   & 11  & \(\,4.1941\times 10^{-3}\,^{+}\) & \(\,4.2814\times 10^{-3}\,^{=}\) & \(\,1.0069\times 10^{-2}\,^{-}\) & \(\,5.3101\times 10^{-3}\,^{-}\) & \(\,4.2241\times 10^{-3}\,^{=}\) & \(\,4.4009\times 10^{-3}\,^{=}\) & \(\,4.2939\times 10^{-3}\,\) \\
+				DTLZ4   & 11  & \(\,4.1576\times 10^{-3}\,^{=}\) & \(\,4.1664\times 10^{-3}\,^{=}\) & \(\,9.8278\times 10^{-3}\,^{-}\) & \(\,5.2006\times 10^{-3}\,^{-}\) & \(\,3.9662\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.1648\times 10^{-3}\,\) \\
+				DTLZ5   & 11  & \(\,4.1432\times 10^{-3}\,^{+}\) & \(\,4.1708\times 10^{-3}\,^{=}\) & \(\,1.0040\times 10^{-2}\,^{-}\) & \(\,5.0335\times 10^{-3}\,^{-}\) & \(\,3.9660\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.1741\times 10^{-3}\,\) \\
+				DTLZ6   & 11  & \(\,4.0691\times 10^{-3}\,^{+}\) & \(\,4.0862\times 10^{-3}\,^{=}\) & \(\,9.5098\times 10^{-3}\,^{-}\) & \(\,5.6503\times 10^{-3}\,^{-}\) & \(\,3.9660\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.0931\times 10^{-3}\,\) \\
+				DTLZ7   & 21  & \(\,4.7817\times 10^{-3}\,^{=}\) & \(\,4.7290\times 10^{-3}\,^{=}\) & \(\,5.2461\times 10^{-3}\,^{-}\) & \(\,5.3784\times 10^{-3}\,^{-}\) & \(\,5.1155\times 10^{-3}\,^{-}\) & \(\,7.3954\times 10^{-3}\,^{-}\) & \(\,4.7743\times 10^{-3}\,\) \\
+				WFG1    & 11  & \(\,1.2123\times 10^{-2}\,^{+}\) & \(\,1.0933\times 10^{-1}\,^{-}\) & \(\,4.0805\times 10^{-2}\,^{-}\) & \(\,2.1513\times 10^{-2}\,^{+}\) & \(\,9.6925\times 10^{-2}\,^{-}\) & \(\,3.2948\times 10^{-2}\,^{-}\) & \(\,2.9251\times 10^{-2}\,\) \\
+				WFG2    & 11  & \(\,1.1092\times 10^{-2}\,^{=}\) & \(\,1.0983\times 10^{-2}\,^{=}\) & \(\,1.3551\times 10^{-2}\,^{-}\) & \(\,1.2888\times 10^{-2}\,^{-}\) & \(\,1.3849\times 10^{-2}\,^{-}\) & \(\,4.3051\times 10^{-2}\,^{-}\) & \(\,1.1077\times 10^{-2}\,\) \\
+				WFG3    & 11  & \(\,1.1996\times 10^{-2}\,^{=}\) & \(\,1.1975\times 10^{-2}\,^{=}\) & \(\,1.3096\times 10^{-2}\,^{-}\) & \(\,1.4471\times 10^{-2}\,^{-}\) & \(\,1.1343\times 10^{-2}\,^{+}\) & \(\,1.3815\times 10^{-2}\,^{-}\) & \(\,1.2036\times 10^{-2}\,\) \\
+				WFG4    & 11  & \(\,1.2761\times 10^{-2}\,^{+}\) & \(\,1.2921\times 10^{-2}\,^{=}\) & \(\,3.2335\times 10^{-2}\,^{-}\) & \(\,1.5283\times 10^{-2}\,^{-}\) & \(\,1.2233\times 10^{-2}\,^{+}\) & \(\,1.5896\times 10^{-2}\,^{-}\) & \(\,1.2891\times 10^{-2}\,\) \\
+				WFG5    & 11  & \(\,6.3535\times 10^{-2}\,^{+}\) & \(\,6.3653\times 10^{-2}\,^{=}\) & \(\,7.5654\times 10^{-2}\,^{-}\) & \(\,6.5339\times 10^{-2}\,^{-}\) & \(\,6.3370\times 10^{-2}\,^{+}\) & \(\,6.9752\times 10^{-2}\,^{-}\) & \(\,6.3653\times 10^{-2}\,\) \\
+				WFG6    & 11  & \(\,8.4645\times 10^{-2}\,^{=}\) & \(\,8.5944\times 10^{-2}\,^{=}\) & \(\,9.0430\times 10^{-2}\,^{-}\) & \(\,8.1863\times 10^{-2}\,^{=}\) & \(\,8.2999\times 10^{-2}\,^{=}\) & \(\,8.1766\times 10^{-2}\,^{=}\) & \(\,7.6357\times 10^{-2}\,\) \\
+				WFG7    & 11  & \(\,1.3391\times 10^{-2}\,^{+}\) & \(\,1.3672\times 10^{-2}\,^{=}\) & \(\,3.2030\times 10^{-2}\,^{-}\) & \(\,1.6980\times 10^{-2}\,^{-}\) & \(\,1.2234\times 10^{-2}\,^{+}\) & \(\,1.5391\times 10^{-2}\,^{-}\) & \(\,1.3713\times 10^{-2}\,\) \\
+				WFG8    & 11  & \(\,1.0741\times 10^{-1}\,^{=}\) & \(\,1.0690\times 10^{-1}\,^{=}\) & \(\,1.1317\times 10^{-1}\,^{-}\) & \(\,1.0893\times 10^{-1}\,^{-}\) & \(\,1.0541\times 10^{-1}\,^{+}\) & \(\,1.0875\times 10^{-1}\,^{-}\) & \(\,1.0748\times 10^{-1}\,\) \\
+				WFG9    & 11  & \(\,1.6238\times 10^{-2}\,^{=}\) & \(\,1.5510\times 10^{-2}\,^{=}\) & \(\,3.2450\times 10^{-2}\,^{-}\) & \(\,1.8524\times 10^{-2}\,^{-}\) & \(\,1.4531\times 10^{-2}\,^{+}\) & \(\,3.0985\times 10^{-2}\,^{-}\) & \(\,1.5919\times 10^{-2}\,\) \\
+				MaF1    & 11  & \(\,3.7724\times 10^{-3}\,^{+}\) & \(\,3.8007\times 10^{-3}\,^{=}\) & \(\,3.9789\times 10^{-3}\,^{-}\) & \(\,4.6277\times 10^{-3}\,^{-}\) & \(\,3.5707\times 10^{-3}\,^{+}\) & \(\,3.5706\times 10^{-3}\,^{+}\) & \(\,3.8039\times 10^{-3}\,\) \\
+				MaF2    & 11  & \(\,2.1457\times 10^{-3}\,^{+}\) & \(\,2.1783\times 10^{-3}\,^{=}\) & \(\,2.3809\times 10^{-3}\,^{-}\) & \(\,2.7588\times 10^{-3}\,^{-}\) & \(\,2.0068\times 10^{-3}\,^{+}\) & \(\,2.0121\times 10^{-3}\,^{+}\) & \(\,2.1890\times 10^{-3}\,\) \\
+				MaF3    & 11  & \(\,4.3975\times 10^{-3}\,^{=}\) & \(\,4.3869\times 10^{-3}\,^{=}\) & \(\,7.7584\times 10^{-3}\,^{-}\) & \(\,4.9079\times 10^{-3}\,^{-}\) & \(\,6.4275\times 10^{-3}\,^{-}\) & \(\,1.1239\times 10^{-2}\,^{-}\) & \(\,4.2022\times 10^{-3}\,\) \\
+				MaF4    & 11  & \(\,1.2679\times 10^{-2}\,^{=}\) & \(\,1.2608\times 10^{-2}\,^{=}\) & \(\,4.0880\times 10^{-2}\,^{-}\) & \(\,1.5525\times 10^{-2}\,^{-}\) & \(\,3.5083\times 10^{-2}\,^{-}\) & \(\,1.8710\times 10^{-1}\,^{-}\) & \(\,1.2665\times 10^{-2}\,\) \\
+				MaF5    & 11  & \(\,1.2946\times 10^{-2}\,^{=}\) & \(\,1.2871\times 10^{-2}\,^{=}\) & \(\,3.2827\times 10^{-2}\,^{-}\) & \(\,1.5951\times 10^{-2}\,^{-}\) & \(\,1.2231\times 10^{-2}\,^{+}\) & \(\,1.3102\times 10^{-2}\,^{-}\) & \(\,1.2854\times 10^{-2}\,\) \\
+				MaF6    & 11  & \(\,4.0666\times 10^{-3}\,^{+}\) & \(\,4.0761\times 10^{-3}\,^{=}\) & \(\,1.0025\times 10^{-2}\,^{-}\) & \(\,4.9620\times 10^{-3}\,^{-}\) & \(\,3.9661\times 10^{-3}\,^{+}\) & \(\,3.9659\times 10^{-3}\,^{+}\) & \(\,4.0892\times 10^{-3}\,\) \\
+				MaF7    & 21  & \(\,4.7520\times 10^{-3}\,^{=}\) & \(\,4.7574\times 10^{-3}\,^{=}\) & \(\,5.1753\times 10^{-3}\,^{-}\) & \(\,5.4252\times 10^{-3}\,^{-}\) & \(\,5.1169\times 10^{-3}\,^{-}\) & \(\,7.3810\times 10^{-3}\,^{-}\) & \(\,4.7840\times 10^{-3}\,\) \\
+				\botrule
+			\end{tabular}
+		}% end resizebox
+	\end{table*}
+\fi
 
-The distributional behavior of IGD values is further illustrated in Fig.~\ref{fig:boxplots_m2}, which presents boxplots for all $M=2$ instances. Visually, IVF/SPEA2 exhibits narrower interquartile ranges than SPEA2 on ZDT and DTLZ problems, suggesting more consistent convergence. On WFG instances, the distributions overlap substantially, reflecting the statistical ties reported in Table~\ref{tab:igd_m2_detailed}. Among MaF problems, MaF1 and MaF2 show the clearest median separation in favor of IVF/SPEA2.
-
-\begin{figure*}[t]
-	\centering
-	\includegraphics[width=\textwidth]{../figures/results_m2.pdf}
-	\caption{Boxplots of IGD values for all $M=2$ benchmark instances, comparing IVF/SPEA2 against baseline algorithms.}\label{fig:boxplots_m2}
-\end{figure*}
-
-For tri-objective problems (Table~\ref{tab:igd_m3_detailed}), IVF/SPEA2 obtains 15 wins against 2 losses, continuing to show improvements in a majority of instances while exposing problem-dependent limitations on specific benchmarks.
-\begin{table*}[t]
-	\caption{Comparison of IGD (median) between IVF/SPEA2 and baselines for $M=3$ (DTLZ1--DTLZ7, WFG1--WFG9, and MaF1--MaF7). Symbols $+$, $-$, and $=$ denote statistically significant superiority, inferiority, or equivalence relative to SPEA2 under the Wilcoxon rank-sum test ($p<0.05$).}\label{tab:igd_m3_detailed}%
-	\centering
-	\scriptsize
-	\setlength{\tabcolsep}{3.2pt}
-	\resizebox{\textwidth}{!}{%
-		\begin{tabular}{lrrrrrrrr}
-			\toprule
-			Problem & $D$ & IVF/SPEA2                                 & MFO-SPEA2                                 & SPEA2+SDE                                 & NSGA-II                          & NSGA-III                                  & MOEA/D                                    & SPEA2                        \\
-			\midrule
-			DTLZ1   & 7   & \(\,\textbf{2.0104\times 10^{-2}}\,^{=}\) & \(\,2.0162\times 10^{-2}\,^{-}\)          & \(\,2.0566\times 10^{-2}\,^{-}\)          & \(\,2.6773\times 10^{-2}\,^{-}\) & \(\,2.0563\times 10^{-2}\,^{-}\)          & \(\,2.0561\times 10^{-2}\,^{-}\)          & \(\,2.0106\times 10^{-2}\,\) \\
-			DTLZ2   & 12  & \(\,\textbf{5.3933\times 10^{-2}}\,^{+}\) & \(\,5.4204\times 10^{-2}\,^{-}\)          & \(\,7.6791\times 10^{-2}\,^{=}\)          & \(\,6.8704\times 10^{-2}\,^{-}\) & \(\,5.4464\times 10^{-2}\,^{-}\)          & \(\,5.4464\times 10^{-2}\,^{-}\)          & \(\,5.4240\times 10^{-2}\,\) \\
-			DTLZ3   & 12  & \(\,\textbf{5.3172\times 10^{-2}}\,^{+}\) & \(\,5.3485\times 10^{-2}\,^{-}\)          & \(\,7.5532\times 10^{-2}\,^{=}\)          & \(\,6.9146\times 10^{-2}\,^{-}\) & \(\,5.4626\times 10^{-2}\,^{-}\)          & \(\,5.4615\times 10^{-2}\,^{-}\)          & \(\,5.3288\times 10^{-2}\,\) \\
-			DTLZ4   & 12  & \(\,5.4083\times 10^{-1}\,^{=}\)          & \(\,5.4886\times 10^{-2}\,^{+}\)          & \(\,7.8985\times 10^{-2}\,^{=}\)          & \(\,6.7748\times 10^{-2}\,^{+}\) & \(\,5.4468\times 10^{-2}\,^{+}\)          & \(\,\textbf{5.4464\times 10^{-2}}\,^{=}\) & \(\,5.4984\times 10^{-2}\,\) \\
-			DTLZ5   & 12  & \(\,\textbf{4.3036\times 10^{-3}}\,^{+}\) & \(\,4.4040\times 10^{-3}\,^{-}\)          & \(\,9.8391\times 10^{-3}\,^{=}\)          & \(\,5.8026\times 10^{-3}\,^{-}\) & \(\,1.2853\times 10^{-2}\,^{-}\)          & \(\,3.3907\times 10^{-2}\,^{-}\)          & \(\,4.4072\times 10^{-3}\,\) \\
-			DTLZ6   & 12  & \(\,\textbf{4.0820\times 10^{-3}}\,^{=}\) & \(\,4.0842\times 10^{-3}\,^{-}\)          & \(\,9.6699\times 10^{-3}\,^{=}\)          & \(\,5.8314\times 10^{-3}\,^{-}\) & \(\,1.8214\times 10^{-2}\,^{-}\)          & \(\,3.3925\times 10^{-2}\,^{-}\)          & \(\,4.0829\times 10^{-3}\,\) \\
-			DTLZ7   & 22  & \(\,\textbf{5.9644\times 10^{-2}}\,^{+}\) & \(\,6.0434\times 10^{-2}\,^{=}\)          & \(\,5.9927\times 10^{-2}\,^{=}\)          & \(\,7.7205\times 10^{-2}\,^{-}\) & \(\,7.5907\times 10^{-2}\,^{-}\)          & \(\,1.5440\times 10^{-1}\,^{-}\)          & \(\,6.0588\times 10^{-2}\,\) \\
-			WFG1    & 12  & \(\,1.5004\times 10^{-1}\,^{+}\)          & \(\,1.5193\times 10^{-1}\,^{-}\)          & \(\,1.7453\times 10^{-1}\,^{=}\)          & \(\,2.2287\times 10^{-1}\,^{-}\) & \(\,\textbf{1.4774\times 10^{-1}}\,^{+}\) & \(\,2.2847\times 10^{-1}\,^{-}\)          & \(\,1.5268\times 10^{-1}\,\) \\
-			WFG2    & 12  & \(\,1.7838\times 10^{-1}\,^{-}\)          & \(\,1.6714\times 10^{-1}\,^{-}\)          & \(\,2.0567\times 10^{-1}\,^{+}\)          & \(\,2.2032\times 10^{-1}\,^{-}\) & \(\,\textbf{1.6455\times 10^{-1}}\,^{+}\) & \(\,2.4023\times 10^{-1}\,^{-}\)          & \(\,1.7261\times 10^{-1}\,\) \\
-			WFG3    & 12  & \(\,9.0103\times 10^{-2}\,^{+}\)          & \(\,1.0530\times 10^{-1}\,^{+}\)          & \(\,\textbf{6.4373\times 10^{-2}}\,^{-}\) & \(\,8.9251\times 10^{-2}\,^{+}\) & \(\,1.0528\times 10^{-1}\,^{-}\)          & \(\,1.5731\times 10^{-1}\,^{-}\)          & \(\,9.6212\times 10^{-2}\,\) \\
-			WFG4    & 12  & \(\,\textbf{2.1407\times 10^{-1}}\,^{+}\) & \(\,2.1530\times 10^{-1}\,^{-}\)          & \(\,3.2230\times 10^{-1}\,^{=}\)          & \(\,2.7042\times 10^{-1}\,^{-}\) & \(\,2.2093\times 10^{-1}\,^{-}\)          & \(\,2.5299\times 10^{-1}\,^{-}\)          & \(\,2.1514\times 10^{-1}\,\) \\
-			WFG5    & 12  & \(\,\textbf{2.2181\times 10^{-1}}\,^{+}\) & \(\,2.2260\times 10^{-1}\,^{-}\)          & \(\,3.3410\times 10^{-1}\,^{=}\)          & \(\,2.7722\times 10^{-1}\,^{-}\) & \(\,2.2988\times 10^{-1}\,^{-}\)          & \(\,2.4783\times 10^{-1}\,^{-}\)          & \(\,2.2278\times 10^{-1}\,\) \\
-			WFG6    & 12  & \(\,2.3955\times 10^{-1}\,^{=}\)          & \(\,2.4075\times 10^{-1}\,^{-}\)          & \(\,3.3860\times 10^{-1}\,^{=}\)          & \(\,3.0407\times 10^{-1}\,^{-}\) & \(\,\textbf{2.3785\times 10^{-1}}\,^{=}\) & \(\,2.7037\times 10^{-1}\,^{-}\)          & \(\,2.3899\times 10^{-1}\,\) \\
-			WFG7    & 12  & \(\,\textbf{2.1557\times 10^{-1}}\,^{+}\) & \(\,2.1764\times 10^{-1}\,^{-}\)          & \(\,3.2848\times 10^{-1}\,^{=}\)          & \(\,2.7806\times 10^{-1}\,^{-}\) & \(\,2.2107\times 10^{-1}\,^{-}\)          & \(\,2.9101\times 10^{-1}\,^{-}\)          & \(\,2.1745\times 10^{-1}\,\) \\
-			WFG8    & 12  & \(\,2.9328\times 10^{-1}\,^{+}\)          & \(\,2.9823\times 10^{-1}\,^{-}\)          & \(\,3.5702\times 10^{-1}\,^{-}\)          & \(\,3.7305\times 10^{-1}\,^{-}\) & \(\,\textbf{2.7934\times 10^{-1}}\,^{+}\) & \(\,3.0334\times 10^{-1}\,^{-}\)          & \(\,2.9533\times 10^{-1}\,\) \\
-			WFG9    & 12  & \(\,\textbf{2.1483\times 10^{-1}}\,^{+}\) & \(\,2.1725\times 10^{-1}\,^{-}\)          & \(\,3.1190\times 10^{-1}\,^{=}\)          & \(\,2.7303\times 10^{-1}\,^{-}\) & \(\,2.2167\times 10^{-1}\,^{-}\)          & \(\,2.5590\times 10^{-1}\,^{-}\)          & \(\,2.1669\times 10^{-1}\,\) \\
-			MaF1    & 12  & \(\,\textbf{4.1446\times 10^{-2}}\,^{+}\) & \(\,4.1901\times 10^{-2}\,^{-}\)          & \(\,4.2033\times 10^{-2}\,^{=}\)          & \(\,5.7140\times 10^{-2}\,^{-}\) & \(\,6.0658\times 10^{-2}\,^{-}\)          & \(\,7.0475\times 10^{-2}\,^{-}\)          & \(\,4.1723\times 10^{-2}\,\) \\
-			MaF2    & 12  & \(\,3.2517\times 10^{-2}\,^{=}\)          & \(\,\textbf{3.0857\times 10^{-2}}\,^{+}\) & \(\,3.1193\times 10^{-2}\,^{+}\)          & \(\,4.5637\times 10^{-2}\,^{-}\) & \(\,3.5972\times 10^{-2}\,^{-}\)          & \(\,3.8862\times 10^{-2}\,^{-}\)          & \(\,3.2330\times 10^{-2}\,\) \\
-			MaF3    & 12  & \(\,\textbf{3.2780\times 10^{-2}}\,^{+}\) & \(\,3.3382\times 10^{-2}\,^{-}\)          & \(\,5.9137\times 10^{-2}\,^{=}\)          & \(\,5.6403\times 10^{-2}\,^{-}\) & \(\,4.6956\times 10^{-2}\,^{-}\)          & \(\,5.2260\times 10^{-2}\,^{-}\)          & \(\,3.3261\times 10^{-2}\,\) \\
-			MaF4    & 12  & \(\,\textbf{2.4018\times 10^{-1}}\,^{+}\) & \(\,2.4150\times 10^{-1}\,^{-}\)          & \(\,4.6283\times 10^{-1}\,^{=}\)          & \(\,2.9649\times 10^{-1}\,^{-}\) & \(\,3.3846\times 10^{-1}\,^{-}\)          & \(\,6.8194\times 10^{-1}\,^{-}\)          & \(\,2.4175\times 10^{-1}\,\) \\
-			MaF5    & 12  & \(\,1.4915\times 10^{0}\,^{-}\)           & \(\,\textbf{2.4557\times 10^{-1}}\,^{-}\) & \(\,3.7338\times 10^{-1}\,^{=}\)          & \(\,3.0057\times 10^{-1}\,^{-}\) & \(\,2.5979\times 10^{-1}\,^{-}\)          & \(\,2.9657\times 10^{-1}\,^{+}\)          & \(\,2.4704\times 10^{-1}\,\) \\
-			MaF6    & 12  & \(\,\textbf{4.0575\times 10^{-3}}\,^{+}\) & \(\,4.0824\times 10^{-3}\,^{-}\)          & \(\,9.5725\times 10^{-3}\,^{=}\)          & \(\,5.2437\times 10^{-3}\,^{-}\) & \(\,1.5183\times 10^{-2}\,^{-}\)          & \(\,3.3930\times 10^{-2}\,^{-}\)          & \(\,4.0878\times 10^{-3}\,\) \\
-			MaF7    & 22  & \(\,5.9778\times 10^{-2}\,^{=}\)          & \(\,6.0373\times 10^{-2}\,^{-}\)          & \(\,\textbf{5.9161\times 10^{-2}}\,^{=}\) & \(\,7.6721\times 10^{-2}\,^{-}\) & \(\,7.6140\times 10^{-2}\,^{-}\)          & \(\,1.5445\times 10^{-1}\,^{-}\)          & \(\,6.0142\times 10^{-2}\,\) \\
-			\botrule
-		\end{tabular}
-	}% end resizebox
-\end{table*}
-
-Fig.~\ref{fig:boxplots_m3} presents boxplots for the tri-objective setting. The visual patterns corroborate the tabular results: IVF/SPEA2 achieves visibly lower medians on DTLZ2, DTLZ3, and DTLZ5, while DTLZ4 presents high variability for all algorithms. Among MaF problems, MaF4 stands out with IVF/SPEA2 achieving a markedly lower median, whereas MaF5 reveals a case where IVF/SPEA2 underperforms, consistent with the loss reported in Table~\ref{tab:igd_m3_detailed}.
+The distributional behavior of IGD values is further illustrated in Fig.~\ref{fig:boxplots_m2}, which presents boxplots for all $M=2$ instances using the full nine-algorithm set. The visual patterns are consistent with the pairwise results: IVF/SPEA2 and AR-MOEA frequently appear among the lowest-median methods, while AGE-MOEA-II is typically less competitive in this objective setting. On WFG instances, substantial overlap remains across methods, consistent with the larger number of statistical ties in Table~\ref{tab:igd_m2_detailed}.
 
 \begin{figure*}[t]
 	\centering
-	\includegraphics[width=\textwidth]{../figures/results_m3.pdf}
-	\caption{Boxplots of IGD values for DTLZ and MaF problems under $M=3$, comparing IVF/SPEA2 against baseline algorithms.}\label{fig:boxplots_m3}
+	\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{../figures/results_m2.pdf}
+	\caption{Boxplots of IGD values for all $M=2$ benchmark instances, comparing IVF/SPEA2 against established and added baselines (including AGE-MOEA-II and AR-MOEA).}\label{fig:boxplots_m2}
 \end{figure*}
 
-\subsection{Ablation Study: Top-$2c$ Selection Rule}\label{subsec:ablation}
+For tri-objective problems (Table~\ref{tab:igd_m3_detailed}), IVF/SPEA2 obtains 15 wins against 2 losses under unadjusted tests, continuing to show improvements in a majority of instances while exposing problem-dependent limitations on specific benchmarks. A critical anomaly is DTLZ4 ($M=3$): IVF/SPEA2 shows a much worse median than SPEA2 while the Wilcoxon test reports a tie, because both distributions are extremely dispersed and strongly overlapping.
+\input{../../results/tables/igd_m3_detailed_with_modern_table.tex}
+\iffalse
+	\begin{table*}[t]
+		\caption{Comparison of IGD (median) between IVF/SPEA2 and baselines for $M=3$ (DTLZ1--DTLZ7, WFG1--WFG9, and MaF1--MaF7). Symbols $+$, $-$, and $=$ denote statistically significant superiority, inferiority, or equivalence relative to SPEA2 under unadjusted Wilcoxon rank-sum tests ($p<0.05$).}\label{tab:igd_m3_detailed}%
+		\centering
+		\scriptsize
+		\setlength{\tabcolsep}{3.2pt}
+		\resizebox{\textwidth}{!}{%
+			\begin{tabular}{lrrrrrrrr}
+				\toprule
+				Problem & $D$ & IVF/SPEA2                                 & MFO-SPEA2                                 & SPEA2+SDE                                 & NSGA-II                          & NSGA-III                                  & MOEA/D                                    & SPEA2                        \\
+				\midrule
+				DTLZ1   & 7   & \(\,\mathbf{2.0104\times 10^{-2}}\,^{=}\) & \(\,2.0162\times 10^{-2}\,^{-}\)          & \(\,2.0566\times 10^{-2}\,^{-}\)          & \(\,2.6773\times 10^{-2}\,^{-}\) & \(\,2.0563\times 10^{-2}\,^{-}\)          & \(\,2.0561\times 10^{-2}\,^{-}\)          & \(\,2.0106\times 10^{-2}\,\) \\
+				DTLZ2   & 12  & \(\,\mathbf{5.3933\times 10^{-2}}\,^{+}\) & \(\,5.4204\times 10^{-2}\,^{-}\)          & \(\,7.6791\times 10^{-2}\,^{=}\)          & \(\,6.8704\times 10^{-2}\,^{-}\) & \(\,5.4464\times 10^{-2}\,^{-}\)          & \(\,5.4464\times 10^{-2}\,^{-}\)          & \(\,5.4240\times 10^{-2}\,\) \\
+				DTLZ3   & 12  & \(\,\mathbf{5.3172\times 10^{-2}}\,^{+}\) & \(\,5.3485\times 10^{-2}\,^{-}\)          & \(\,7.5532\times 10^{-2}\,^{=}\)          & \(\,6.9146\times 10^{-2}\,^{-}\) & \(\,5.4626\times 10^{-2}\,^{-}\)          & \(\,5.4615\times 10^{-2}\,^{-}\)          & \(\,5.3288\times 10^{-2}\,\) \\
+				DTLZ4   & 12  & \(\,5.4083\times 10^{-1}\,^{=}\)          & \(\,5.4886\times 10^{-2}\,^{+}\)          & \(\,7.8985\times 10^{-2}\,^{=}\)          & \(\,6.7748\times 10^{-2}\,^{+}\) & \(\,5.4468\times 10^{-2}\,^{+}\)          & \(\,\mathbf{5.4464\times 10^{-2}}\,^{=}\) & \(\,5.4984\times 10^{-2}\,\) \\
+				DTLZ5   & 12  & \(\,\mathbf{4.3036\times 10^{-3}}\,^{+}\) & \(\,4.4040\times 10^{-3}\,^{-}\)          & \(\,9.8391\times 10^{-3}\,^{=}\)          & \(\,5.8026\times 10^{-3}\,^{-}\) & \(\,1.2853\times 10^{-2}\,^{-}\)          & \(\,3.3907\times 10^{-2}\,^{-}\)          & \(\,4.4072\times 10^{-3}\,\) \\
+				DTLZ6   & 12  & \(\,\mathbf{4.0820\times 10^{-3}}\,^{=}\) & \(\,4.0842\times 10^{-3}\,^{-}\)          & \(\,9.6699\times 10^{-3}\,^{=}\)          & \(\,5.8314\times 10^{-3}\,^{-}\) & \(\,1.8214\times 10^{-2}\,^{-}\)          & \(\,3.3925\times 10^{-2}\,^{-}\)          & \(\,4.0829\times 10^{-3}\,\) \\
+				DTLZ7   & 22  & \(\,\mathbf{5.9644\times 10^{-2}}\,^{+}\) & \(\,6.0434\times 10^{-2}\,^{=}\)          & \(\,5.9927\times 10^{-2}\,^{=}\)          & \(\,7.7205\times 10^{-2}\,^{-}\) & \(\,7.5907\times 10^{-2}\,^{-}\)          & \(\,1.5440\times 10^{-1}\,^{-}\)          & \(\,6.0588\times 10^{-2}\,\) \\
+				WFG1    & 12  & \(\,1.5004\times 10^{-1}\,^{+}\)          & \(\,1.5193\times 10^{-1}\,^{-}\)          & \(\,1.7453\times 10^{-1}\,^{=}\)          & \(\,2.2287\times 10^{-1}\,^{-}\) & \(\,\mathbf{1.4774\times 10^{-1}}\,^{+}\) & \(\,2.2847\times 10^{-1}\,^{-}\)          & \(\,1.5268\times 10^{-1}\,\) \\
+				WFG2    & 12  & \(\,1.7838\times 10^{-1}\,^{-}\)          & \(\,1.6714\times 10^{-1}\,^{-}\)          & \(\,2.0567\times 10^{-1}\,^{+}\)          & \(\,2.2032\times 10^{-1}\,^{-}\) & \(\,\mathbf{1.6455\times 10^{-1}}\,^{+}\) & \(\,2.4023\times 10^{-1}\,^{-}\)          & \(\,1.7261\times 10^{-1}\,\) \\
+				WFG3    & 12  & \(\,9.0103\times 10^{-2}\,^{+}\)          & \(\,1.0530\times 10^{-1}\,^{+}\)          & \(\,\mathbf{6.4373\times 10^{-2}}\,^{-}\) & \(\,8.9251\times 10^{-2}\,^{+}\) & \(\,1.0528\times 10^{-1}\,^{-}\)          & \(\,1.5731\times 10^{-1}\,^{-}\)          & \(\,9.6212\times 10^{-2}\,\) \\
+				WFG4    & 12  & \(\,\mathbf{2.1407\times 10^{-1}}\,^{+}\) & \(\,2.1530\times 10^{-1}\,^{-}\)          & \(\,3.2230\times 10^{-1}\,^{=}\)          & \(\,2.7042\times 10^{-1}\,^{-}\) & \(\,2.2093\times 10^{-1}\,^{-}\)          & \(\,2.5299\times 10^{-1}\,^{-}\)          & \(\,2.1514\times 10^{-1}\,\) \\
+				WFG5    & 12  & \(\,\mathbf{2.2181\times 10^{-1}}\,^{+}\) & \(\,2.2260\times 10^{-1}\,^{-}\)          & \(\,3.3410\times 10^{-1}\,^{=}\)          & \(\,2.7722\times 10^{-1}\,^{-}\) & \(\,2.2988\times 10^{-1}\,^{-}\)          & \(\,2.4783\times 10^{-1}\,^{-}\)          & \(\,2.2278\times 10^{-1}\,\) \\
+				WFG6    & 12  & \(\,2.3955\times 10^{-1}\,^{=}\)          & \(\,2.4075\times 10^{-1}\,^{-}\)          & \(\,3.3860\times 10^{-1}\,^{=}\)          & \(\,3.0407\times 10^{-1}\,^{-}\) & \(\,\mathbf{2.3785\times 10^{-1}}\,^{=}\) & \(\,2.7037\times 10^{-1}\,^{-}\)          & \(\,2.3899\times 10^{-1}\,\) \\
+				WFG7    & 12  & \(\,\mathbf{2.1557\times 10^{-1}}\,^{+}\) & \(\,2.1764\times 10^{-1}\,^{-}\)          & \(\,3.2848\times 10^{-1}\,^{=}\)          & \(\,2.7806\times 10^{-1}\,^{-}\) & \(\,2.2107\times 10^{-1}\,^{-}\)          & \(\,2.9101\times 10^{-1}\,^{-}\)          & \(\,2.1745\times 10^{-1}\,\) \\
+				WFG8    & 12  & \(\,2.9328\times 10^{-1}\,^{+}\)          & \(\,2.9823\times 10^{-1}\,^{-}\)          & \(\,3.5702\times 10^{-1}\,^{-}\)          & \(\,3.7305\times 10^{-1}\,^{-}\) & \(\,\mathbf{2.7934\times 10^{-1}}\,^{+}\) & \(\,3.0334\times 10^{-1}\,^{-}\)          & \(\,2.9533\times 10^{-1}\,\) \\
+				WFG9    & 12  & \(\,\mathbf{2.1483\times 10^{-1}}\,^{+}\) & \(\,2.1725\times 10^{-1}\,^{-}\)          & \(\,3.1190\times 10^{-1}\,^{=}\)          & \(\,2.7303\times 10^{-1}\,^{-}\) & \(\,2.2167\times 10^{-1}\,^{-}\)          & \(\,2.5590\times 10^{-1}\,^{-}\)          & \(\,2.1669\times 10^{-1}\,\) \\
+				MaF1    & 12  & \(\,\mathbf{4.1446\times 10^{-2}}\,^{+}\) & \(\,4.1901\times 10^{-2}\,^{-}\)          & \(\,4.2033\times 10^{-2}\,^{=}\)          & \(\,5.7140\times 10^{-2}\,^{-}\) & \(\,6.0658\times 10^{-2}\,^{-}\)          & \(\,7.0475\times 10^{-2}\,^{-}\)          & \(\,4.1723\times 10^{-2}\,\) \\
+				MaF2    & 12  & \(\,3.2517\times 10^{-2}\,^{=}\)          & \(\,\mathbf{3.0857\times 10^{-2}}\,^{+}\) & \(\,3.1193\times 10^{-2}\,^{+}\)          & \(\,4.5637\times 10^{-2}\,^{-}\) & \(\,3.5972\times 10^{-2}\,^{-}\)          & \(\,3.8862\times 10^{-2}\,^{-}\)          & \(\,3.2330\times 10^{-2}\,\) \\
+				MaF3    & 12  & \(\,\mathbf{3.2780\times 10^{-2}}\,^{+}\) & \(\,3.3382\times 10^{-2}\,^{-}\)          & \(\,5.9137\times 10^{-2}\,^{=}\)          & \(\,5.6403\times 10^{-2}\,^{-}\) & \(\,4.6956\times 10^{-2}\,^{-}\)          & \(\,5.2260\times 10^{-2}\,^{-}\)          & \(\,3.3261\times 10^{-2}\,\) \\
+				MaF4    & 12  & \(\,\mathbf{2.4018\times 10^{-1}}\,^{+}\) & \(\,2.4150\times 10^{-1}\,^{-}\)          & \(\,4.6283\times 10^{-1}\,^{=}\)          & \(\,2.9649\times 10^{-1}\,^{-}\) & \(\,3.3846\times 10^{-1}\,^{-}\)          & \(\,6.8194\times 10^{-1}\,^{-}\)          & \(\,2.4175\times 10^{-1}\,\) \\
+				MaF5    & 12  & \(\,1.4915\times 10^{0}\,^{-}\)           & \(\,\mathbf{2.4557\times 10^{-1}}\,^{-}\) & \(\,3.7338\times 10^{-1}\,^{=}\)          & \(\,3.0057\times 10^{-1}\,^{-}\) & \(\,2.5979\times 10^{-1}\,^{-}\)          & \(\,2.9657\times 10^{-1}\,^{+}\)          & \(\,2.4704\times 10^{-1}\,\) \\
+				MaF6    & 12  & \(\,\mathbf{4.0575\times 10^{-3}}\,^{+}\) & \(\,4.0824\times 10^{-3}\,^{-}\)          & \(\,9.5725\times 10^{-3}\,^{=}\)          & \(\,5.2437\times 10^{-3}\,^{-}\) & \(\,1.5183\times 10^{-2}\,^{-}\)          & \(\,3.3930\times 10^{-2}\,^{-}\)          & \(\,4.0878\times 10^{-3}\,\) \\
+				MaF7    & 22  & \(\,5.9778\times 10^{-2}\,^{=}\)          & \(\,6.0373\times 10^{-2}\,^{-}\)          & \(\,\mathbf{5.9161\times 10^{-2}}\,^{=}\) & \(\,7.6721\times 10^{-2}\,^{-}\) & \(\,7.6140\times 10^{-2}\,^{-}\)          & \(\,1.5445\times 10^{-1}\,^{-}\)          & \(\,6.0142\times 10^{-2}\,\) \\
+				\botrule
+			\end{tabular}
+		}% end resizebox
+	\end{table*}
+\fi
+
+Fig.~\ref{fig:boxplots_m3} presents boxplots for the tri-objective setting with the same full baseline set. The visual patterns corroborate the tabular results: AGE-MOEA-II appears more competitive than AR-MOEA in $M=3$, matching the objective-dependent reversal seen in Table~\ref{tab:pairwise_vs_spea2}. IVF/SPEA2 still attains low medians on several DTLZ instances, while DTLZ4 and MaF5 remain highly dispersed cases where practical degradation can coexist with weak or mixed rank-test signals.
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{../figures/results_m3.pdf}
+	\caption{Boxplots of IGD values for DTLZ and MaF problems under $M=3$, comparing IVF/SPEA2 against established and added baselines (including AGE-MOEA-II and AR-MOEA).}\label{fig:boxplots_m3}
+\end{figure*}
+
+\subsection{Preliminary Ablation Evidence: \texorpdfstring{Top-$2c$}{Top-2c} Selection Rule}\label{subsec:ablation}
 A key design choice in IVF/SPEA2 is the father selection range: the father is drawn from the top $\min(2\lceil c \cdot N \rceil, N)$ individuals by SPEA2 fitness, i.e., a pool twice as large as the mother set. To validate this choice, we conducted an ablation study comparing the standard IVF/SPEA2 (top-$2c$) against three variants:
 \begin{itemize}
 	\item \textbf{ABL-1C}: father drawn from the top $\lceil c \cdot N \rceil$ individuals (same pool as mothers);
@@ -519,54 +614,55 @@ A key design choice in IVF/SPEA2 is the father selection range: the father is dr
 \end{itemize}
 All variants share the same parameters ($c=0.11$, $r=0.10$, $\ell=3$, AR operator) and experimental protocol ($N=100$, $\mathrm{FE}_{\max}=100{,}000$, 30 independent runs per configuration). The study covers five representative instances: ZDT1 ($M=2$), WFG4 ($M=2$), DTLZ1 ($M=3$), DTLZ7 ($M=3$), and MaF1 ($M=3$), selected to span regular, multimodal, and disconnected front geometries.
 
-Table~\ref{tab:ablation} reports median IGD values with interquartile ranges. At the time of submission, variant data (ABL-1C, ABL-4C, ABL-DOM) was available only for a subset of instances, limiting the statistical comparison. On the instances where IVF/SPEA2 data is available (WFG4 $M=2$, DTLZ1 $M=3$, DTLZ7 $M=3$), the standard top-$2c$ variant achieves competitive median IGD values consistent with the main results tables. A complete ablation with full variant data across all five instances is required to draw definitive conclusions about the sensitivity of performance to the father selection range; we report the available evidence here and acknowledge this as a limitation of the current study.
+Table~\ref{tab:ablation} reports median IGD values with interquartile ranges from a strict reconstruction of local ablation files. Because the ablation directory contains mixed files from different campaigns, we retained only files matching the expected ablation signature (algorithm, problem, $M$, and $D$), restricted run IDs to 1--30, and compared variants on the intersection of run IDs available for all four variants in each problem. This yields balanced common-run subsets with $n=30$ for WFG4, DTLZ1, and DTLZ7, and $n=5$ for ZDT1 and MaF1.
+
+Under this protocol, top-$2c$ is never significantly worse than the tested variants: against ABL-1C and ABL-DOM all five comparisons are ties, while against ABL-4C there is one significant advantage for top-$2c$ on DTLZ7 and four ties. Best medians are split across variants, indicating that the evidence supports top-$2c$ as a robust default rather than a universally optimal choice.
+
+Importantly, restricting the analysis to the three fully powered instances ($n=30$) leaves the qualitative conclusion unchanged (vs ABL-1C: 0/3/0; vs ABL-4C: 1/2/0; vs ABL-DOM: 0/3/0, in wins/ties/losses for top-$2c$), indicating that the recommendation is not driven solely by the two low-$n$ cases.
 
 \begin{table}[t]
-	\caption{Ablation study: median IGD (IQR) over 30 runs. Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon, $\alpha=0.05$). Best median per instance in \textbf{bold}. Entries marked ``---'' indicate data not yet available.}
+	\caption{Ablation study from local recovered data: median IGD (IQR) over common-run subsets. For each problem, $n$ is the number of run IDs shared by all four variants after strict filename filtering and restriction to runs 1--30. Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon rank-sum, $\alpha=0.05$). Best median per instance in \textbf{bold}.}
 	\label{tab:ablation}
 	\centering\scriptsize
-	\begin{tabular}{lrrrr}
+	\setlength{\tabcolsep}{3pt}
+	\begin{tabular}{lrrrrr}
 		\toprule
-		Problem      & IVF/SPEA2 (top-$2c$)   & ABL-1C & ABL-4C & ABL-DOM \\
+		Problem      & $n$ & IVF/SPEA2 (top-$2c$)   & ABL-1C                       & ABL-4C                       & ABL-DOM                      \\
 		\midrule
-		ZDT1($M$=2)  & ---                    & ---    & ---    & ---     \\
-		WFG4($M$=2)  & \textbf{1.28(0.02)e-2} & ---    & ---    & ---     \\
-		DTLZ1($M$=3) & \textbf{2.01(0.03)e-2} & ---    & ---    & ---     \\
-		DTLZ7($M$=3) & \textbf{5.99(0.16)e-2} & ---    & ---    & ---     \\
-		MaF1($M$=3)  & ---                    & ---    & ---    & ---     \\
+		ZDT1($M$=2)  & 5   & \textbf{3.86(0.05)e-3} & 3.94(0.03)e-3$^{=}$          & 3.92(0.10)e-3$^{=}$          & 3.92(0.13)e-3$^{=}$          \\
+		WFG4($M$=2)  & 30  & 1.28(0.02)e-2          & 1.28(0.02)e-2$^{=}$          & \textbf{1.27(0.01)e-2$^{=}$} & 1.27(0.02)e-2$^{=}$          \\
+		DTLZ1($M$=3) & 30  & 2.01(0.03)e-2          & 2.01(0.02)e-2$^{=}$          & 2.01(0.02)e-2$^{=}$          & \textbf{2.01(0.02)e-2$^{=}$} \\
+		DTLZ7($M$=3) & 30  & 5.99(0.17)e-2          & \textbf{5.98(0.18)e-2$^{=}$} & 6.07(0.17)e-2$^{+}$          & 5.99(0.18)e-2$^{=}$          \\
+		MaF1($M$=3)  & 5   & 4.10(0.05)e-2          & 4.11(0.02)e-2$^{=}$          & \textbf{4.10(0.05)e-2$^{=}$} & 4.15(0.08)e-2$^{=}$          \\
 		\midrule
-		$+/=/-$      & ---                    & 0/0/0  & 0/0/0  & 0/0/0   \\
+		$+/=/-$      & --- & ---                    & 0/5/0                        & 1/4/0                        & 0/5/0                        \\
 		\botrule
 	\end{tabular}
 \end{table}
 
-\subsection{Engineering Benchmark: RWMOP9}\label{subsec:engineering}
-To assess IVF/SPEA2 beyond synthetic benchmarks, we evaluate it on RWMOP9 (Four Bar Plane Truss), a constrained real-world bi-objective problem from the RWMOP suite available in PlatEMO. This problem involves two conflicting structural objectives subject to material and geometric constraints, providing a test case with characteristics distinct from synthetic suites. The experimental protocol matches the main benchmarks ($N=100$, $\mathrm{FE}_{\max}=100{,}000$, 100 independent runs). We include two modern baselines---AGE-MOEA-II and AR-MOEA---alongside the six algorithms from the main comparison.
+\subsection{Engineering Benchmarks: RWMOP Suite}\label{subsec:engineering}
+To strengthen external validation beyond a single engineering case, we evaluate IVF/SPEA2 on three constrained real-world RWMOP problems from PlatEMO: RWMOP9 (bi-objective), RWMOP21 (bi-objective), and RWMOP8 (tri-objective). The selection follows the pre-defined protocol in Section~\ref{subsec:engineering-selection}, ensuring meaningful common-run coverage under identical budgets.
 
-Table~\ref{tab:engineering} reports median IGD values with interquartile ranges. IVF/SPEA2 achieves the best median IGD ($3.72 \times 10^{-2}$), statistically tied with AGE-MOEA-II ($=$) and statistically better than SPEA2+SDE, NSGA-III, MOEA/D, and AR-MOEA ($+$). SPEA2, MFO-SPEA2, and NSGA-II achieve identical median IGD values but are marked as significantly worse ($-$) based on distributional differences detected by the Wilcoxon test. MOEA/D and AR-MOEA exhibit substantially higher IGD values, consistent with the structural failures observed on the synthetic benchmarks.
+Following the robust post-processing protocol, IGD is recomputed against an empirical non-dominated reference front per problem (built from all algorithms/runs), and HV is computed with each problem reference point. We use strict common-run matching with 60 runs per algorithm and $N=100$, $\mathrm{FE}_{\max}=100{,}000$.
+
+Table~\ref{tab:engineering} summarizes pairwise signs against IVF/SPEA2 across the full baseline set. The pattern is explicitly problem-dependent. On RWMOP9, IVF/SPEA2 remains strongest by IGD (7/1/0) while HV is mixed (3/2/3). On RWMOP21, both IGD and HV are balanced (3/2/3), with clear wins and losses against different baselines. On RWMOP8, IVF/SPEA2 is mostly outperformed by other methods under both indicators (1/2/5), showing that transferability is not uniform across engineering landscapes.
 
 \begin{table}[t]
-	\caption{RWMOP9 (Four Bar Plane Truss): median IGD (IQR). Symbols: $+$ = IVF/SPEA2 significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon, $\alpha=0.05$). Best median in \textbf{bold}. $n$ denotes the number of independent runs; IVF/SPEA2 has $n=112$ due to a batch execution artifact (all baselines use $n=100$).}
+	\caption{RWMOP engineering suite (MAIN), robust metric recomputation with common-run matching ($n=60$ per algorithm). Entries are pairwise win/equal/loss counts from IVF/SPEA2's perspective against eight baselines, using Wilcoxon rank-sum tests ($\alpha=0.05$).}
 	\label{tab:engineering}
-	\centering\scriptsize
-	\begin{tabular}{lr@{\hskip 4pt}r}
+	\centering\small
+	\begin{tabular}{lccc}
 		\toprule
-		Algorithm   & Median IGD (IQR)       & $n$ \\
+		Problem & $M$ & IGD ($+/=/-$) & HV ($+/=/-$) \\
 		\midrule
-		IVF/SPEA2   & \textbf{3.72(0.00)e-2} & 112 \\
-		SPEA2       & 3.72(0.00)e-2$^{-}$    & 100 \\
-		MFO-SPEA2   & 3.72(0.00)e-2$^{-}$    & 100 \\
-		SPEA2+SDE   & 1.16(0.78)e+2$^{+}$    & 100 \\
-		NSGA-II     & 3.72(0.00)e-2$^{-}$    & 100 \\
-		NSGA-III    & 3.74(0.02)e-2$^{+}$    & 100 \\
-		MOEA/D      & 1.65(0.00)e+3$^{+}$    & 100 \\
-		AGE-MOEA-II & 3.72(0.00)e-2$^{=}$    & 100 \\
-		AR-MOEA     & 1.19(2.44)e+0$^{+}$    & 100 \\
+		RWMOP9  & 2   & 7/1/0         & 3/2/3        \\
+		RWMOP21 & 2   & 3/2/3         & 3/2/3        \\
+		RWMOP8  & 3   & 1/2/5         & 1/2/5        \\
 		\botrule
 	\end{tabular}
 \end{table}
 
-The RWMOP9 results illustrate that IVF/SPEA2's competitive behavior extends to a constrained engineering problem. The near-identical median IGD across SPEA2-family algorithms and NSGA-II reflects that RWMOP9's Pareto front is relatively easy to approximate, making this benchmark primarily a robustness check. The catastrophic failures of MOEA/D, SPEA2+SDE, and AR-MOEA are discussed further in Section~\ref{subsec:discussion-comparative}.
+Taken together, the engineering evidence should be interpreted as a transferability check with explicit scope boundaries: IVF/SPEA2 can be competitive on some constrained real-world instances, but the results do not support universal real-world dominance across indicators or problem classes.
 
 
 
@@ -575,23 +671,30 @@ The RWMOP9 results illustrate that IVF/SPEA2's competitive behavior extends to a
 This study evaluates IVF/SPEA2 as a memetic enhancement to SPEA2. The empirical results indicate that integrating the IVF mechanism can improve performance across several benchmark instances, but the magnitude and consistency of gains depend on problem characteristics.
 
 \subsection{Observed Performance Patterns}\label{subsec:discussion-patterns}
-The results reported in Section~\ref{sec:results} reveal a consistent pattern: IVF/SPEA2 improves or matches SPEA2 across all bi-objective instances while the tri-objective setting exposes problem-dependent limitations. The absence of statistically significant degradation for $M=2$ suggests that the controlled IVF coupling does not disrupt SPEA2's diversity mechanisms under lower-dimensional conditions. In the tri-objective case, the observed losses indicate that higher-dimensional objective spaces can amplify conflicts between IVF's local intensification and SPEA2's density-based truncation, particularly on benchmarks with deceptive or irregular front geometries.
+The results reported in Section~\ref{sec:results} reveal a consistent but nuanced pattern. Under unadjusted Wilcoxon tests, IVF/SPEA2 improves or matches SPEA2 across all bi-objective instances and records 15 wins against 2 losses for tri-objective problems. Under Holm--Bonferroni correction, however, the significant-win counts decrease to 11 ($M=2$) and 10 ($M=3$), indicating that part of the raw gains are statistically fragile. This does not invalidate the method, but it narrows the strength of the evidence.
+
+The partial IGD--HV cross-check for $M=2$ (Section~\ref{subsec:igd-hv-m2}) yields a compatible but more conservative picture: HV reports 13/2/13 (raw) and 11/1/16 (Holm) for IVF/SPEA2 versus SPEA2, with exact IGD/HV sign agreement in 21 of 28 instances. Thus, the positive tendency persists across metrics, but not uniformly per instance. The same pattern appears in the engineering suite (Table~\ref{tab:engineering}), where IVF/SPEA2 is strongest by IGD on RWMOP9 but not uniformly across indicators or problems.
+
+A second nuance is practical versus statistical disagreement on DTLZ4 ($M=3$): IVF/SPEA2 has a much worse median than SPEA2 but receives a non-significant symbol because both distributions are extremely dispersed and heavily overlapping. This case reinforces that significance labels alone are insufficient, and that medians plus IQR must be interpreted jointly.
 
 \subsection{Comparative Behavior vs.\ Baselines}\label{subsec:discussion-comparative}
-When compared to established algorithms (NSGA-II, NSGA-III, MOEA/D, MFO-SPEA2, SPEA2+SDE), IVF/SPEA2 remains competitive. Notably, the method shows advantages over NSGA-III in tri-objective scenarios where NSGA-III's performance declines. However, the comparative advantages remain modest and depend on the benchmark structure, reinforcing the understanding that no single algorithm dominates across all problem types.
+When compared to established and added algorithms (NSGA-II, NSGA-III, MOEA/D, MFO-SPEA2, SPEA2+SDE, AGE-MOEA-II, AR-MOEA), IVF/SPEA2 remains competitive but not dominant. The method keeps a strong profile against SPEA2 in both objective settings (16/0/12 in $M=2$ and 15/2/6 in $M=3$), while direct comparisons against modern baselines are mixed (Table~\ref{tab:ivf_vs_modern}), reinforcing the understanding that no single algorithm dominates across all problem types.
 
-The engineering benchmark (RWMOP9, Section~\ref{subsec:engineering}) extends this comparison to include AGE-MOEA-II and AR-MOEA alongside the six main baselines. On this constrained bi-objective problem, IVF/SPEA2 achieves the best median IGD, statistically tied with AGE-MOEA-II and significantly better than SPEA2+SDE, NSGA-III, MOEA/D, and AR-MOEA. The near-identical median IGD across the SPEA2 family and NSGA-II indicates that RWMOP9's front is relatively easy to approximate, making it primarily a robustness check rather than a discriminative test. The catastrophic failures of MOEA/D ($1.65 \times 10^{3}$) and AR-MOEA ($1.19 \times 10^{0}$) on this problem reinforce the observation that decomposition-based and adaptive reference approaches can be structurally fragile on constrained engineering landscapes. AGE-MOEA-II and AR-MOEA were included only for the engineering benchmark to provide a broader comparison context on a problem class not covered by the main synthetic evaluation.
+The engineering suite (Section~\ref{subsec:engineering}) applies the same full baseline set used in the synthetic suites under robust metric recomputation. The results are not uniform: RWMOP9 favors IVF/SPEA2 under IGD$_{PF}$, RWMOP21 is balanced, and RWMOP8 is largely unfavorable to IVF/SPEA2 under both IGD and HV. This split indicates that constrained real-world behavior is strongly problem dependent, and that the relative ordering changes with indicator and landscape characteristics.
 
-The baseline set deliberately prioritizes established MOEAs with well-understood behavior and publicly available implementations in PlatEMO. Although recent algorithms (2020--2025) could enrich the comparison, including them would require careful protocol alignment and risk conflating the contribution with differences in implementation maturity. IVF/NSGA-III~\cite{Sampaio2024}, for instance, is cited as related work but not used as a baseline because it employs a different IVF parameterization and host algorithm, making direct attribution of performance differences ambiguous. We acknowledge this as a limitation and note that extending the baseline set to include recent MOEAs (e.g., RVEA, AnD) is a natural direction for future work.
+The baseline set now combines six established algorithms with two added baselines (AGE-MOEA-II and AR-MOEA), all under the same FE budget and PlatEMO defaults. This reduces the risk of a legacy-only comparison while preserving protocol consistency. IVF/NSGA-III~\cite{Sampaio2024}, for instance, remains cited as related work rather than a direct baseline because it uses a different host algorithm and IVF parameterization, making attribution of performance differences ambiguous. A broader modern set (e.g., RVEA, AnD) is still a natural next step.
 
 \subsection{Counterintuitive Baseline Behavior}\label{subsec:discussion-counterintuitive}
 The aggregate win--loss statistics in Table~\ref{tab:pairwise_vs_spea2} obscure problem-specific failure modes that merit closer examination, as they clarify the structural advantages of density-based approaches in certain problem classes.
 
 \textbf{NSGA-III: dimensionality-dependent degradation.}
-NSGA-III achieves the most wins among all baselines for $M=2$ (18 wins, 9 losses) yet suffers the sharpest decline for $M=3$ (7 wins, 16 losses). This reversal arises from NSGA-III's reliance on Das--Dennis reference points \cite{das1998normal}, which distribute uniformly on a simplex lattice. For $M=2$, a modest number of reference points ($N=100$) provides adequate coverage of the one-dimensional front. For $M=3$, however, the same budget produces a sparser lattice on the two-dimensional simplex, and the population size must be adjusted to match the reference point count, altering the effective search dynamics. On instances where the Pareto front geometry deviates from a regular simplex (e.g., MaF4, MaF5, WFG problems with irregular boundaries), many reference points have no associated solution, wasting selection pressure. Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} confirm this pattern: NSGA-III's median IGD on MaF4 ($M=3$) is $3.38\times10^{-1}$, substantially worse than both SPEA2 ($2.42\times10^{-1}$) and IVF/SPEA2 ($2.40\times10^{-1}$).
+NSGA-III achieves one of the strongest $M=2$ profiles (18 wins, 8 losses) yet suffers a sharp decline in $M=3$ (4 wins, 18 losses). This reversal arises from NSGA-III's reliance on Das--Dennis reference points \cite{das1998normal}, which distribute uniformly on a simplex lattice. For $M=2$, a modest number of reference points ($N=100$) provides adequate coverage of the one-dimensional front. For $M=3$, however, the same budget produces a sparser lattice on the two-dimensional simplex, and the population size must be adjusted to match the reference point count, altering the effective search dynamics. On instances where the Pareto front geometry deviates from a regular simplex (e.g., MaF4, MaF5, WFG problems with irregular boundaries), many reference points have no associated solution, wasting selection pressure. Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} confirm this pattern: NSGA-III's median IGD on MaF4 ($M=3$) is $3.38\times10^{-1}$, substantially worse than both SPEA2 ($2.42\times10^{-1}$) and IVF/SPEA2 ($2.40\times10^{-1}$).
 
 \textbf{MOEA/D: structural failure on disconnected fronts.}
 MOEA/D exhibits the largest performance variability across problem classes. While competitive on problems with smooth, connected Pareto fronts (e.g., DTLZ1, DTLZ2), it incurs severe losses on disconnected fronts. On ZDT3 ($M=2$), MOEA/D's median IGD ($1.21\times10^{-2}$) is 2.5$\times$ worse than SPEA2's ($4.92\times10^{-3}$); on DTLZ7 ($M=2$), the gap is even larger ($7.40\times10^{-3}$ vs.\ $4.77\times10^{-3}$) and accompanied by extreme variance (IQR spanning $0.438$). This failure is mechanistic: MOEA/D's Tchebycheff or PBI decomposition assumes a connected, roughly convex front, and weight vectors assigned to gaps between disconnected segments attract solutions toward non-existent regions, degrading both convergence and diversity. In contrast, SPEA2's density-based truncation adapts naturally to front topology, explaining its robustness on these instances.
+
+\textbf{AGE-MOEA-II and AR-MOEA: objective-dependent reversals.}
+The two added baselines exhibit complementary profiles rather than uniform superiority. AGE-MOEA-II is weak against SPEA2 in $M=2$ (2/24/2) but competitive in $M=3$ (11/7/5), whereas AR-MOEA is strong in $M=2$ (18/8/2) and weak in $M=3$ (3/18/2). The direct IVF/SPEA2 comparisons in Table~\ref{tab:ivf_vs_modern} follow the same reversal pattern. This indicates that these methods respond differently to objective-count scaling and front geometry, and that single-metric aggregate rankings should be interpreted with explicit dimensional context.
 
 \textbf{Implications for IVF/SPEA2.}
 The absence of statistically significant losses for IVF/SPEA2 under $M=2$ (Table~\ref{tab:pairwise_vs_spea2}) is notable in this context: it indicates that the IVF module does not introduce the structural vulnerabilities observed in reference-point or decomposition-based methods. Because IVF operates within SPEA2's density-aware framework and its acceptance criterion respects SPEA2's fitness ranking, the hybridization inherits SPEA2's robustness to front geometry while providing additional convergence pressure on problems where SPEA2 alone stagnates.
@@ -601,7 +704,7 @@ Beyond statistical significance, Vargha--Delaney $A_{12}$ effect size analysis i
 
 \begin{figure*}[t]
 	\centering
-	\includegraphics[width=\textwidth]{../figures/heatmap_comparacao.png}
+	\includegraphics[width=\textwidth]{../figures/heatmap_comparacao.pdf}
 	\caption{Vargha--Delaney $A_{12}$ effect size comparing IVF/SPEA2 against SPEA2 across benchmark instances, grouped by benchmark suite and objective count.}\label{fig:a12_effect_size}
 \end{figure*}
 
@@ -610,6 +713,7 @@ The observed behavior suggests that IVF's targeted crossover operations can miti
 
 Conversely, limitations emerge on specific problem structures through identifiable mechanisms:
 \begin{itemize}
+	\item On \textbf{DTLZ4} ($M=3$), IVF/SPEA2 shows a practical degradation despite a non-significant test outcome: the median IGD is one order of magnitude worse than SPEA2, while both methods exhibit very large IQRs. This pattern is consistent with a mixture-like run behavior (successful and failed convergence regimes coexisting), where rank-based tests lose discriminative power due to strong distribution overlap. In this regime, IVF intensification appears to increase the probability of converging to unfavorable attraction regions in some runs.
 	\item On \textbf{WFG2} ($M=3$), the combination of disconnected front segments and non-separable decision variables creates a landscape where IVF-generated offspring produced by SBX crossover between two locally fit parents can fall into suboptimal regions between segments. The density-based truncation then fails to reject these solutions quickly enough, leading to statistically significant degradation relative to canonical SPEA2.
 	\item On \textbf{MaF5} ($M=3$), the convex-inverted front geometry causes IVF-generated offspring near the boundary to receive high density penalties under SPEA2's $k$-nearest-neighbor estimation, as boundary regions are sparsely populated and offspring are attracted toward already-dense interior areas. The high IQR ($1.78$) indicates that IVF/SPEA2 intermittently converges to poor front regions.
 	\item On \textbf{DTLZ7} ($M=3$), the disconnected Pareto front induces dense clusters at each segment. Although IVF/SPEA2 achieves a statistically significant win on this instance, the improvement margin is modest (median IGD $5.96 \times 10^{-2}$ vs.\ $6.06 \times 10^{-2}$), suggesting that IVF intensification within a segment is partially offset by density-induced truncation of the very solutions IVF introduces.
@@ -617,9 +721,11 @@ Conversely, limitations emerge on specific problem structures through identifiab
 These case-specific analyses suggest that the primary failure mode of IVF/SPEA2 is not the IVF module itself but the \emph{interaction} between IVF-generated offspring density and SPEA2's truncation mechanism, a conflict that is amplified in higher-dimensional objective spaces.
 
 \subsection{Ablation and Sensitivity Implications}\label{subsec:discussion-ablation-sensitivity}
-The ablation study (Section~\ref{subsec:ablation}) provides preliminary evidence on the role of the top-$2c$ father selection rule. Although incomplete variant data limits definitive conclusions, the instances where IVF/SPEA2 data is available show median IGD values consistent with the main results, suggesting that the top-$2c$ rule does not introduce systematic degradation relative to baseline SPEA2. Completing this analysis with all variant configurations (ABL-1C, ABL-4C, ABL-DOM) across all five instances remains a priority for establishing whether the factor of $2$ in the father selection range is optimal or merely adequate.
+The ablation study (Section~\ref{subsec:ablation}) provides conservative evidence on the role of the top-$2c$ father selection rule under strict common-run filtering. The resulting profile is nuanced: top-$2c$ is never significantly worse than any tested variant, but it is significantly better only against ABL-4C on DTLZ7, while most comparisons remain ties. This supports top-$2c$ as a robust default setting rather than proof of universal optimality of the factor $2$.
 
-The multi-problem sensitivity analysis (Section~\ref{subsec:sensitivity}) reveals that IVF/SPEA2's performance is robust to moderate parameter variation across diverse front geometries. The stable regions in the $(c, r)$ grid are broad---spanning most of the tested range for WFG4 and DTLZ7, and all but the degenerate corner for DTLZ2---indicating that the method does not require fine-tuning to achieve competitive results. The sharper boundary between stable and unstable regions on DTLZ2 compared to WFG4 and DTLZ7 suggests that regular concave fronts are more sensitive to IVF under-activation (low $r$, low $c$), while multimodal and disconnected fronts naturally bound IVF's marginal contribution regardless of parameter settings. This finding aligns with the mechanistic interpretation: on regular fronts, IVF's SBX-based intensification efficiently exploits the front's geometric regularity, whereas on complex fronts, the density--truncation interaction limits the marginal benefit even under optimal parameter configurations.
+The main limitation is statistical power heterogeneity: two problems (ZDT1 and MaF1) are evaluated with only five common runs, so null findings there are weak evidence. Therefore, the current ablation should be interpreted as bounded evidence under recovered local data, not as a final design-space proof.
+
+The refreshed multi-problem sensitivity analysis (Section~\ref{subsec:sensitivity}) shows broad response plateaus without collapse in the tested grid. Relative median spread across the full $(c,r)$ grid is $\approx 1.3\%$ for DTLZ2, $\approx 4.5\%$ for WFG4, and $\approx 2.6\%$ for DTLZ7, indicating mild-to-moderate dependence on parameter choice. This supports the default setting as a robust operating point while leaving room for instance-level retuning when maximizing absolute performance is required.
 
 \subsection{Computational Overhead}\label{subsec:discussion-overhead}
 A practical concern in memetic hybridization is the additional computational cost. We analyze the overhead of IVF/SPEA2 both analytically and empirically.
@@ -628,7 +734,7 @@ A practical concern in memetic hybridization is the additional computational cos
 In canonical SPEA2, each generation requires: (i)~dominance comparison in $O(N^2 M)$, (ii)~density estimation via $k$-nearest neighbors in $O(N^2 M + N^2 \log N)$, and (iii)~environmental selection with truncation in $O(N^2 M)$. The IVF module, when activated, adds per cycle: sorting by fitness in $O(N \log N)$, SBX crossover for $\lceil c \cdot N \rceil$ mothers in $O(c N D)$ where $D$ is the number of decision variables, function evaluation of offspring (problem-dependent), and one call to environmental selection in $O(N^2 M)$. With at most $\ell$ IVF cycles, the additional cost per activated generation is $O(\ell \cdot (c N D + N^2 M))$. Since IVF activation is controlled by the rate $r$ and does not occur every generation, the amortized overhead per generation is proportional to $r$.
 
 \subsubsection{Empirical runtime}
-Table~\ref{tab:runtime_overhead} reports the mean wall-clock runtime (in seconds) of IVF/SPEA2 and SPEA2 over 100 independent runs per configuration, along with the ratio $\rho = \bar{t}_{\text{IVF/SPEA2}} / \bar{t}_{\text{SPEA2}}$. Across all bi-objective problems, the mean overhead ratio is $\bar{\rho}_{M=2} = 1.33$ (range: $1.07$--$1.57$); for tri-objective problems, $\bar{\rho}_{M=3} = 1.50$ (range: $1.07$--$2.08$). The overall mean overhead is approximately $34\%$. The higher overhead in $M=3$ reflects the increased cost of SPEA2's $O(N^2 M)$ fitness computation within IVF cycles. Importantly, this overhead is modest relative to the evaluation budget and does not alter the total number of function evaluations, which remains fixed at $FE_{\max} = 100{,}000$ for all algorithms. The runtime analysis confirms that IVF/SPEA2 introduces a controlled and predictable computational cost that scales linearly with the activation rate $r$ and collection size $c$.
+Table~\ref{tab:runtime_overhead} reports the mean wall-clock runtime (in seconds) of IVF/SPEA2 and SPEA2 over archived independent runs per configuration, along with the ratio $\rho = \bar{t}_{\text{IVF/SPEA2}} / \bar{t}_{\text{SPEA2}}$. Across all bi-objective problems, the mean overhead ratio is $\bar{\rho}_{M=2} = 1.33$ (range: $1.07$--$1.57$); for tri-objective problems, $\bar{\rho}_{M=3} = 1.50$ (range: $1.07$--$2.08$). The overall mean overhead is approximately $34\%$. The higher overhead in $M=3$ reflects the increased cost of SPEA2's $O(N^2 M)$ fitness computation within IVF cycles. Importantly, this overhead is modest relative to the evaluation budget and does not alter the total number of function evaluations, which remains fixed at $FE_{\max} = 100{,}000$ for all algorithms. Using the same synthetic benchmark data integrated for AGE-MOEA-II and AR-MOEA, the aggregated runtime ratios are objective-dependent: IVF/SPEA2 is faster than both added baselines in $M=2$ ($\rho_{\text{IVF/AGE}}=0.82$, $\rho_{\text{IVF/AR}}=0.80$), but in $M=3$ it is slower than AGE-MOEA-II and faster than AR-MOEA ($\rho_{\text{IVF/AGE}}=1.33$, $\rho_{\text{IVF/AR}}=0.90$). The runtime analysis confirms that IVF/SPEA2 introduces a controlled and predictable computational cost while remaining computationally competitive against added baselines in an objective-dependent manner.
 
 \begin{table}[t]
 	\caption{Runtime overhead of IVF/SPEA2 relative to SPEA2. Mean runtime (seconds) over 100 independent runs and ratio $\rho = \bar{t}_{\text{IVF/SPEA2}} / \bar{t}_{\text{SPEA2}}$. Aggregated by objective count.}\label{tab:runtime_overhead}
@@ -652,34 +758,34 @@ Overall, the results provide evidence that targeted memetic enhancements can imp
 
 
 \subsection{Parameter Sensitivity Analysis}\label{subsec:sensitivity}
-The performance of IVF/SPEA2 depends on two key parameters: the collection size $c$ (governing the number of mothers and range of father selection) and the execution rate $r$ (frequency of IVF activation). To assess the sensitivity of the algorithm to these parameters, we conducted a grid search over $c \in \{0.05, 0.07, 0.11, 0.16, 0.21, 0.27, 0.32, 0.42, 0.53, 0.64\}$ and $r \in \{0.0, 0.05, 0.075, 0.1, 0.125, 0.15, 0.2, 0.25, 0.3\}$ on three problems selected to represent different front geometries: DTLZ2 ($M=2$, regular concave front), WFG4 ($M=2$, multimodal landscape), and DTLZ7 ($M=3$, disconnected front). Each $(c, r)$ configuration was evaluated over 30 independent runs ($N=100$, $\mathrm{FE}_{\max}=100{,}000$).
+The performance of IVF/SPEA2 depends on two key parameters: the collection size $c$ (governing the number of mothers and range of father selection) and the execution rate $r$ (frequency of IVF activation). To assess the sensitivity of the algorithm to these parameters, we conducted a grid search over $c \in \{0.05, 0.07, 0.11, 0.16, 0.21, 0.27, 0.32, 0.42, 0.53, 0.64\}$ and $r \in \{0.0, 0.05, 0.075, 0.1, 0.125, 0.15, 0.2, 0.25, 0.3\}$ on three problems selected to represent different front geometries: DTLZ2 ($M=2$, regular concave front), WFG4 ($M=2$, multimodal landscape), and DTLZ7 ($M=3$, disconnected front). Each $(c, r)$ configuration was evaluated over 30 independent runs ($N=100$, $\mathrm{FE}_{\max}=25{,}000$). To preserve a balanced design under repeated local reruns, analysis retains at most 30 runs per configuration using deterministic run-ID ordering.
 
 Figure~\ref{fig:sensitivity_combined} presents median IGD heatmaps for the three problems. The key findings are:
 \begin{itemize}
-	\item \textbf{DTLZ2 ($M=2$):} Performance is stable across most of the $(c, r)$ grid, with median IGD $\approx 0.004$ (dark blue). The notable exception is the corner $(r=0.0, c=0.05)$, which exhibits a much higher median IGD ($\approx 0.017$) with large IQR ($\approx 0.086$), indicating an unstable degenerate configuration where IVF activation is essentially disabled.
-	\item \textbf{WFG4 ($M=2$):} The stable region spans median IGD $\approx 0.013$ across most configurations. Sensitivity to both parameters is lower than for DTLZ2, consistent with WFG4's multimodal landscape where IVF's local intensification has a more bounded effect.
-	\item \textbf{DTLZ7 ($M=3$):} Median IGD is approximately $0.060$ across most configurations. The disconnected front geometry limits the sensitivity to parameter variation, suggesting that IVF's contribution on this problem class is inherently bounded by the density--truncation interaction discussed in Section~\ref{subsec:discussion-mechanism}.
+	\item \textbf{DTLZ2 ($M=2$):} The response surface is highly stable, with median IGD ranging from $4.120\times10^{-3}$ to $4.173\times10^{-3}$ (about $1.3\%$ relative spread). The best setting in the tested grid is $(r=0.30,c=0.11)$, while the default $(0.10,0.11)$ remains competitive (rank $18/90$).
+	\item \textbf{WFG4 ($M=2$):} Parameter influence is stronger but still bounded, with median IGD from $1.296\times10^{-2}$ to $1.354\times10^{-2}$ (about $4.5\%$ spread). The best setting is $(r=0.30,c=0.16)$; the default ranks $34/90$, indicating a robust but not optimal operating point.
+	\item \textbf{DTLZ7 ($M=3$):} The landscape is moderately sensitive and largely flat in practical terms, with median IGD from $5.979\times10^{-2}$ to $6.135\times10^{-2}$ (about $2.6\%$ spread). The best setting is $(r=0.125,c=0.53)$, and the default ranks $25/90$.
 \end{itemize}
 
-Across all three problems, the chosen defaults ($c=0.11$, $r=0.10$) lie within the stable performance region. The analysis reveals that IVF/SPEA2 is robust to moderate parameter variation, with degradation occurring primarily at extreme values ($r > 0.25$ or $c < 0.07$). The boundary between stable and unstable regions is sharper on DTLZ2 than on WFG4 or DTLZ7, suggesting that the sensitivity to parameter choice is itself problem-dependent.
+Across all three problems, the chosen defaults ($c=0.11$, $r=0.10$) remain inside a broad competitive plateau, but are not the best configuration on these instances. Therefore, sensitivity is problem-dependent yet controlled: default parameters are suitable for fixed-protocol benchmarking, whereas targeted per-instance tuning can yield incremental gains.
 
 \begin{figure*}[t]
 	\centering
 	\includegraphics[width=\textwidth]{../figures/sensitivity_multiclass_combined.pdf}
-	\caption{Parameter sensitivity analysis across three benchmark problems. Heatmaps of median IGD (30 runs per configuration, $N=100$, $\mathrm{FE}_{\max}=100{,}000$) over a grid of Collection Size ($c$) and Execution Rate ($r$). Blue regions indicate better performance (lower IGD). The default configuration ($c=0.11$, $r=0.10$) lies within the stable region for all three problems. Left: DTLZ2 ($M=2$). Center: WFG4 ($M=2$). Right: DTLZ7 ($M=3$).}\label{fig:sensitivity_combined}
+	\caption{Parameter sensitivity analysis across three benchmark problems. Heatmaps of median IGD (30 runs per configuration, $N=100$, $\mathrm{FE}_{\max}=25{,}000$) over a grid of Collection Size ($c$) and Execution Rate ($r$); lower values on the colorbar indicate better performance (lower IGD). The default configuration ($c=0.11$, $r=0.10$) is marked by a black star and lies within the stable region for all three problems. Panels: (a) DTLZ2 ($M=2$), (b) WFG4 ($M=2$), (c) DTLZ7 ($M=3$)}\label{fig:sensitivity_combined}
 \end{figure*}
 
 \section{Conclusion}\label{sec:conclusion}
 
-This work presents IVF/SPEA2, a hybrid algorithm that integrates the In Vitro Fertilization (IVF) procedure into SPEA2 as a controlled memetic enhancement. The empirical evaluation on 51 synthetic benchmark instances (ZDT, DTLZ, WFG, MaF) and one engineering problem (RWMOP9) indicates that IVF/SPEA2 can improve SPEA2 performance in a substantial fraction of instances, but the benefits are problem-dependent rather than universal.
+This work presents IVF/SPEA2, a hybrid algorithm that integrates the In Vitro Fertilization (IVF) procedure into SPEA2 as a controlled memetic enhancement. The empirical evaluation on 51 synthetic benchmark instances (ZDT, DTLZ, WFG, MaF) and three engineering problems (RWMOP9, RWMOP21, RWMOP8) indicates that IVF/SPEA2 can improve SPEA2 performance in a substantial fraction of instances, but the benefits are problem-dependent rather than universal.
 
-In the bi-objective setting, IVF/SPEA2 achieved statistically significant improvements in 16 of 28 instances without any observed degradations. For tri-objective problems, the method obtained 15 wins against 2 losses, confirming that the controlled coupling can be effective under fixed evaluation budgets while remaining sensitive to problem structure. The engineering benchmark (RWMOP9) demonstrated competitive performance against nine algorithms, including the modern baselines AGE-MOEA-II and AR-MOEA. The computational overhead analysis confirms that IVF introduces a moderate cost (mean $\rho \approx 1.34$) without altering the fixed evaluation budget, supporting the practical viability of the hybridization.
+In the bi-objective setting, IVF/SPEA2 achieved 16 significant improvements out of 28 instances under unadjusted Wilcoxon tests, with no observed degradations; for tri-objective problems, the method obtained 15 wins against 2 losses under the same criterion. Under Holm--Bonferroni correction for the primary IVF/SPEA2-versus-SPEA2 comparison, the counts become 11/0/17 ($M=2$) and 10/1/12 ($M=3$), confirming a positive but more conservative advantage profile. A partial HV cross-check on $M=2$ gives 13/2/13 (raw) and 11/1/16 (Holm), indicating broad but not perfect metric concordance with IGD. The expanded main benchmark includes modern baselines (AGE-MOEA-II and AR-MOEA) and shows objective-dependent reversals in direct comparisons with IVF/SPEA2, reinforcing that performance ranking is not uniform across $M=2$ and $M=3$. In the engineering suite, IVF/SPEA2 is strongest on RWMOP9 by IGD, balanced on RWMOP21, and unfavorable on RWMOP8 under both indicators, confirming transferability with clear problem-dependent boundaries rather than universal dominance. The computational analysis confirms moderate IVF overhead versus SPEA2 and objective-dependent runtime competitiveness versus modern baselines (faster than AGE-MOEA-II and AR-MOEA in $M=2$, but only faster than AR-MOEA in $M=3$), without altering the fixed evaluation budget.
 
-The multi-problem sensitivity analysis across three front geometries (DTLZ2, WFG4, DTLZ7) shows that the chosen defaults ($c=0.11$, $r=0.10$) lie within a stable performance region, with degradation occurring primarily at extreme parameter values. The ablation study provides preliminary evidence on the role of the top-$2c$ father selection rule, though complete variant data is needed to draw definitive conclusions.
+The multi-problem sensitivity analysis across three front geometries (DTLZ2, WFG4, DTLZ7) shows that the chosen defaults ($c=0.11$, $r=0.10$) lie within a stable competitive region, though not at the per-instance optimum in the tested grid. The ablation analysis provides conservative support for top-$2c$ as a stable default under strict common-run reconstruction, but does not establish universal superiority because of limited $n$ on part of the benchmark set.
 
-The findings delineate the scope of the approach: IVF/SPEA2 tends to perform better on problems with regular Pareto front geometries and may struggle on highly deceptive landscapes where the interaction between IVF-generated density and SPEA2's truncation mechanism leads to wasted evaluations. Unlike reference-point or decomposition-based methods, IVF inherits SPEA2's topology-agnostic density truncation, explaining its robustness to front disconnections and irregular geometries. Accordingly, the method should be viewed as a principled enhancement to SPEA2 that is advantageous in specific problem classes.
+The findings delineate the scope of the approach: IVF/SPEA2 tends to perform better on problems with regular Pareto front geometries and may struggle on highly deceptive landscapes where the interaction between IVF-generated density and SPEA2's truncation mechanism leads to wasted evaluations. The DTLZ4 ($M=3$) anomaly highlights that practical degradation can coexist with non-significant rank-based tests under extreme dispersion, reinforcing the need for joint median--IQR interpretation. Unlike reference-point or decomposition-based methods, IVF inherits SPEA2's topology-agnostic density truncation, explaining part of its robustness to front disconnections and irregular geometries. Accordingly, the method should be viewed as a principled but non-universal enhancement to SPEA2.
 
-Future research directions include: (i)~completing the ablation study with full variant data to quantify the impact of the selection rule, (ii)~adaptive control of IVF parameters based on diversity or convergence signals, (iii)~extending the baseline set to include recent MOEAs (e.g., RVEA, AnD), and (iv)~validation on additional real-world optimization applications with higher-dimensional objectives.
+Future research directions include: (i)~completing missing top-$2c$ ablation runs for ZDT1 and MaF1 to restore uniform $n=30$ and increase statistical power, (ii)~completing HV coverage for $M=3$ and for MFO-SPEA2 to enable full IGD--HV cross-validation across all synthetic suites, (iii)~adaptive control of IVF parameters based on diversity or convergence signals, (iv)~broadening modern baseline coverage beyond AGE-MOEA-II and AR-MOEA (e.g., RVEA, AnD), and (v)~validation on additional real-world optimization applications and higher-dimensional settings beyond $M=3$.
 
 
 \backmatter

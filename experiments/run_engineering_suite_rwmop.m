@@ -1,0 +1,294 @@
+%% run_engineering_suite_rwmop.m
+% Robust engineering-suite runner for additional real-world validation.
+%
+% Stages:
+%   - SCREEN: quick candidate screening (default 10 runs)
+%   - MAIN:   final suite execution (default 60 runs)
+%
+% Environment controls:
+%   ENG_SUITE_STAGE   = SCREEN | MAIN         (default: MAIN)
+%   ENG_SUITE_GROUP   = ALL | G1 | G2 | G3    (default: ALL)
+%   ENG_SUITE_RUNS    = positive integer       (optional override)
+%   ENG_SUITE_RUNBASE = positive integer       (default: 1)
+%   ENG_SUITE_WORKERS = positive integer       (optional)
+%
+% Usage example:
+%   ENG_SUITE_STAGE=SCREEN matlab -batch "run('experiments/run_engineering_suite_rwmop.m')"
+
+%% Absolute paths
+project_root = '/home/pedro/desenvolvimento/ivfspea2';
+platemo_dir  = fullfile(project_root, 'src', 'matlab', 'lib', 'PlatEMO');
+platemo_data = fullfile(platemo_dir, 'Data');
+
+%% Runtime controls
+stage = upper(strtrim(getenv('ENG_SUITE_STAGE')));
+if isempty(stage)
+    stage = 'MAIN';
+end
+
+group = upper(strtrim(getenv('ENG_SUITE_GROUP')));
+if isempty(group)
+    group = 'ALL';
+end
+
+run_base = str2double(getenv('ENG_SUITE_RUNBASE'));
+if isnan(run_base) || run_base < 1
+    run_base = 1;
+end
+
+workers = str2double(getenv('ENG_SUITE_WORKERS'));
+if isnan(workers) || workers <= 0
+    workers = [];
+end
+
+%% Stage configuration
+switch stage
+    case 'SCREEN'
+        num_runs_default = 10;
+        output_subdir = 'engineering_screening';
+        % Candidate set for fast discriminative screening
+        % Columns: {problem_name, M}
+        problems = {
+            'RWMOP20', 2;
+            'RWMOP13', 3;
+            'RWMOP8',  3;
+            'RWMOP24', 3;
+            'RWMOP21', 2;
+            'RWMOP29', 2;
+        };
+    case 'MAIN'
+        num_runs_default = 60;
+        output_subdir = 'engineering_suite';
+        % Final high-quality suite (in addition to existing RWMOP9)
+        % Selected via SCREEN phase (feasibility + discriminative behavior)
+        problems = {
+            'RWMOP21', 2;
+            'RWMOP8',  3;
+        };
+    otherwise
+        error('Invalid ENG_SUITE_STAGE=%s (use SCREEN or MAIN).', stage);
+end
+
+num_runs = str2double(getenv('ENG_SUITE_RUNS'));
+if isnan(num_runs) || num_runs <= 0
+    num_runs = num_runs_default;
+end
+
+run_ids = run_base:(run_base + num_runs - 1);
+
+%% Logging
+log_dir = fullfile(project_root, 'logs');
+if ~isfolder(log_dir), mkdir(log_dir); end
+log_file = fullfile(log_dir, sprintf('engineering_suite_%s_%s_%s.log', lower(stage), lower(group), datestr(now, 'yyyymmdd_HHMMSS')));
+diary(log_file);
+
+fprintf('=== Engineering Suite Runner ===\n');
+fprintf('Start: %s\n', datestr(now));
+fprintf('Stage: %s | Group: %s\n', stage, group);
+fprintf('Runs: %d | Run range: %d..%d\n', num_runs, run_ids(1), run_ids(end));
+fprintf('Log: %s\n\n', log_file);
+
+%% Setup path (canonical only)
+addpath(genpath(platemo_dir));
+
+%% Algorithms
+C_val = 0.11;  R_val = 0.10;  M_val = 0;  V_val = 0;
+Cycles_val = 3;  S_val = 1;  N_Offspring_val = 1;
+EARN_val = 0;  N_Obj_Limit_val = 0;
+
+algorithms = {
+    'IVFSPEA2',  {@IVFSPEA2, C_val, R_val, M_val, V_val, Cycles_val, S_val, N_Offspring_val, EARN_val, N_Obj_Limit_val};
+    'SPEA2',     @SPEA2;
+    'SPEA2SDE',  @SPEA2SDE;
+    'MFOSPEA2',  @MFOSPEA2;
+    'NSGAII',    @NSGAII;
+    'NSGAIII',   @NSGAIII;
+    'MOEAD',     @MOEAD;
+    'AGEMOEAII', @AGEMOEAII;
+    'ARMOEA',    @ARMOEA;
+};
+
+switch group
+    case 'G1'
+        selected = {'IVFSPEA2', 'SPEA2', 'SPEA2SDE'};
+    case 'G2'
+        selected = {'MFOSPEA2', 'NSGAII', 'NSGAIII'};
+    case 'G3'
+        selected = {'MOEAD', 'AGEMOEAII', 'ARMOEA'};
+    otherwise
+        selected = algorithms(:,1);
+end
+
+mask = ismember(algorithms(:,1), selected);
+algorithms = algorithms(mask,:);
+
+if isempty(algorithms)
+    error('No algorithms selected for group %s.', group);
+end
+
+%% Output
+output_base = fullfile(project_root, 'data', output_subdir);
+if ~isfolder(output_base), mkdir(output_base); end
+
+%% Pool
+if isempty(gcp('nocreate'))
+    if isempty(workers)
+        parpool('local');
+    else
+        parpool('local', workers);
+    end
+end
+pool = gcp;
+fprintf('Parallel pool workers: %d\n\n', pool.NumWorkers);
+
+%% Main execution
+N_pop = 100;
+maxFE = 100000;
+N_save = 10;
+
+inventory = {};  % {config, found, expected, status}
+total_errors = 0;
+
+for pi = 1:size(problems,1)
+    problem_name = problems{pi,1};
+    M_obj = problems{pi,2};
+    problem_handle = str2func(problem_name);
+
+    fprintf('\n=== Problem %s (M=%d) ===\n', problem_name, M_obj);
+
+    for ai = 1:size(algorithms,1)
+        algo_name = algorithms{ai,1};
+        algo_spec = algorithms{ai,2};
+
+        config_name = sprintf('%s_%s_M%d', algo_name, problem_name, M_obj);
+        result_folder = fullfile(output_base, config_name);
+        if ~isfolder(result_folder), mkdir(result_folder); end
+
+        found_runs = local_list_runs(result_folder, algo_name, problem_name, M_obj);
+        runs_needed = setdiff(run_ids, found_runs);
+
+        if isempty(runs_needed)
+            fprintf('[SKIP] %s - complete (%d/%d)\n', config_name, numel(found_runs), num_runs);
+            inventory(end+1,:) = {config_name, numel(found_runs), num_runs, 'OK'}; %#ok<AGROW>
+            continue;
+        end
+
+        fprintf('[START] %s - missing %d runs\n', config_name, numel(runs_needed));
+        t_cfg = tic;
+
+        run_errors = cell(1, numel(runs_needed));
+        parfor ri = 1:numel(runs_needed)
+            run_idx = runs_needed(ri);
+            try
+                platemo('algorithm', algo_spec, ...
+                        'problem', problem_handle, ...
+                        'N', N_pop, ...
+                        'M', M_obj, ...
+                        'maxFE', maxFE, ...
+                        'save', N_save, ...
+                        'run', run_idx, ...
+                        'metName', {'IGD','HV'});
+                run_errors{ri} = '';
+            catch ME
+                run_errors{ri} = sprintf('run %d: %s', run_idx, ME.message);
+            end
+        end
+
+        failed_idx = find(~cellfun(@isempty, run_errors));
+        if ~isempty(failed_idx)
+            total_errors = total_errors + numel(failed_idx);
+            fprintf('[WARN] %s - %d run failures\n', config_name, numel(failed_idx));
+            for k = 1:min(5, numel(failed_idx))
+                fprintf('  %s\n', run_errors{failed_idx(k)});
+            end
+        end
+
+        default_folder = fullfile(platemo_data, algo_name);
+        local_move_problem_files(default_folder, result_folder, algo_name, problem_name, M_obj);
+
+        found_runs = local_list_runs(result_folder, algo_name, problem_name, M_obj);
+        n_found = numel(intersect(found_runs, run_ids));
+        if n_found >= num_runs
+            status = 'OK';
+        elseif n_found > 0
+            status = 'INCOMPLETE';
+        else
+            status = 'MISSING';
+        end
+
+        fprintf('[DONE]  %s - %d/%d (%s) in %.1f s\n', config_name, n_found, num_runs, status, toc(t_cfg));
+        inventory(end+1,:) = {config_name, n_found, num_runs, status}; %#ok<AGROW>
+    end
+end
+
+%% Summary
+fprintf('\n=== Engineering Suite Finished ===\n');
+fprintf('End: %s\n', datestr(now));
+fprintf('Output: %s\n', output_base);
+fprintf('Total run errors: %d\n', total_errors);
+
+fprintf('\n--- Inventory ---\n');
+fprintf('%-36s %-8s %-8s %s\n', 'Config', 'Found', 'Expect', 'Status');
+fprintf('%s\n', repmat('-',1,68));
+for i = 1:size(inventory,1)
+    fprintf('%-36s %-8d %-8d %s\n', inventory{i,1}, inventory{i,2}, inventory{i,3}, inventory{i,4});
+end
+
+delete(gcp('nocreate'));
+diary off;
+
+%% ===== Local helpers =====
+function runs = local_list_runs(folder, algo_name, problem_name, M_obj)
+runs = [];
+if ~isfolder(folder)
+    return;
+end
+
+files = dir(fullfile(folder, '*.mat'));
+if isempty(files)
+    return;
+end
+
+prefix = sprintf('%s_%s_M%d_', algo_name, problem_name, M_obj);
+
+for i = 1:numel(files)
+    fname = files(i).name;
+    if ~startsWith(fname, prefix)
+        continue;
+    end
+
+    tk = regexp(fname, '_(\d+)\.mat$', 'tokens', 'once');
+    if ~isempty(tk)
+        r = str2double(tk{1});
+        if ~isnan(r)
+            runs(end+1) = r; %#ok<AGROW>
+        end
+    end
+end
+runs = unique(runs);
+end
+
+function local_move_problem_files(default_folder, result_folder, algo_name, problem_name, M_obj)
+if ~isfolder(default_folder)
+    return;
+end
+
+files = dir(fullfile(default_folder, '*.mat'));
+if isempty(files)
+    files = dir(fullfile(default_folder, '**', '*.mat'));
+end
+
+prefix = sprintf('%s_%s_M%d_', algo_name, problem_name, M_obj);
+for i = 1:numel(files)
+    if ~startsWith(files(i).name, prefix)
+        continue;
+    end
+
+    src = fullfile(files(i).folder, files(i).name);
+    dst = fullfile(result_folder, files(i).name);
+    if isfile(dst)
+        continue;
+    end
+    movefile(src, result_folder);
+end
+end
