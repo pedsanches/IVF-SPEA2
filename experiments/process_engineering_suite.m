@@ -247,16 +247,18 @@ for pi = 1:size(problems,1)
                     igd_plus = igd_plus + 1;
                 case '-'
                     igd_minus = igd_minus + 1;
-                otherwise
+                case '='
                     igd_eq = igd_eq + 1;
+                % 'N/A' intentionally excluded from counts
             end
             switch sym_hv
                 case '+'
                     hv_plus = hv_plus + 1;
                 case '-'
                     hv_minus = hv_minus + 1;
-                otherwise
+                case '='
                     hv_eq = hv_eq + 1;
+                % 'N/A' intentionally excluded from counts
             end
         end
 
@@ -410,7 +412,7 @@ end
 function [p, symbol] = local_vs_ivf_symbol(ref_vals, cmp_vals, metric)
 if isempty(ref_vals) || isempty(cmp_vals) || numel(ref_vals) < 3 || numel(cmp_vals) < 3
     p = NaN;
-    symbol = '=';
+    symbol = 'N/A';
     return;
 end
 
@@ -528,13 +530,21 @@ for p = 1:numel(problems)
         iqr_hv = block{i, col_iqr_hv};
         sym_hv = block{i, col_sym_hv};
 
-        igd_text = sprintf('%.4e (%.3e)', med_igd, iqr_igd);
-        hv_text = sprintf('%.4e (%.3e)', med_hv, iqr_hv);
-        if i == best_igd_idx
-            igd_text = ['\\textbf{', igd_text, '}'];
+        if isnan(med_igd) || isnan(iqr_igd)
+            igd_text = '---';
+        else
+            igd_text = sprintf('%.4e (%.3e)', med_igd, iqr_igd);
+            if i == best_igd_idx
+                igd_text = ['\\textbf{', igd_text, '}'];
+            end
         end
-        if i == best_hv_idx
-            hv_text = ['\\textbf{', hv_text, '}'];
+        if isnan(med_hv) || isnan(iqr_hv)
+            hv_text = '---';
+        else
+            hv_text = sprintf('%.4e (%.3e)', med_hv, iqr_hv);
+            if i == best_hv_idx
+                hv_text = ['\\textbf{', hv_text, '}'];
+            end
         end
 
         if strcmp(sym_igd, '---'), sym_igd = '---'; end

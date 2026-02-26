@@ -77,7 +77,7 @@ for i = 1:numel(all_files)
     if ~ismember(algo, MODERN_ALGOS)
         continue;
     end
-    if run_id < 1 || run_id > 100
+    if run_id < 1 || run_id > 60
         continue;
     end
 
@@ -178,23 +178,25 @@ Tcov = cell2table(rows, 'VariableNames', {'Algorithm','M','NumProblems','MinRuns
 writetable(Tcov, fullfile(OUT_DIR, 'modern_baselines_coverage.csv'));
 fprintf('Wrote coverage report: %s\n', fullfile(OUT_DIR, 'modern_baselines_coverage.csv'));
 
-% Pairwise counts vs SPEA2 (unadjusted Wilcoxon on IGD).
+% Unified pairwise: IVF/SPEA2 vs all baselines (from IVF/SPEA2 perspective).
+all_baselines = {'SPEA2','MFOSPEA2','SPEA2SDE','NSGAII','NSGAIII','MOEAD','AGEMOEAII','ARMOEA'};
+Tivf_raw = pairwise_vs_reference(Tmerged, 'IVFSPEA2', all_baselines, ALPHA);
+% Swap Wins/Losses: function returns from the compared algorithm's perspective,
+% we need IVF/SPEA2's perspective (+ = IVF better).
+Tivf = Tivf_raw;
+tmp = Tivf.Wins;
+Tivf.Wins = Tivf.Losses;
+Tivf.Losses = tmp;
+writetable(Tivf, fullfile(OUT_DIR, 'pairwise_ivf_vs_all.csv'));
+fprintf('Wrote unified pairwise summary: %s\n', fullfile(OUT_DIR, 'pairwise_ivf_vs_all.csv'));
+
+% Legacy: also keep vs-SPEA2 for cross-check.
 compare_algos = {'IVFSPEA2','MFOSPEA2','SPEA2SDE','NSGAII','NSGAIII','MOEAD','AGEMOEAII','ARMOEA'};
 Tpair = pairwise_vs_reference(Tmerged, 'SPEA2', compare_algos, ALPHA);
 writetable(Tpair, fullfile(OUT_DIR, 'pairwise_vs_spea2_with_modern.csv'));
-fprintf('Wrote pairwise summary: %s\n', fullfile(OUT_DIR, 'pairwise_vs_spea2_with_modern.csv'));
 
-% IVF/SPEA2 vs modern baselines (direct, from IVF/SPEA2 perspective).
-Tivfmod_raw = pairwise_vs_reference(Tmerged, 'IVFSPEA2', {'AGEMOEAII','ARMOEA'}, ALPHA);
-Tivfmod = Tivfmod_raw;
-tmp = Tivfmod.Wins;
-Tivfmod.Wins = Tivfmod.Losses;
-Tivfmod.Losses = tmp;
-writetable(Tivfmod, fullfile(OUT_DIR, 'pairwise_ivf_vs_modern.csv'));
-fprintf('Wrote IVF-vs-modern summary: %s\n', fullfile(OUT_DIR, 'pairwise_ivf_vs_modern.csv'));
-
-fprintf('\nDone. Key pairwise counts vs SPEA2:\n');
-disp(Tpair);
+fprintf('\nDone. Key pairwise counts (IVF/SPEA2 vs all):\n');
+disp(Tivf);
 
 
 function g = infer_group(problem)

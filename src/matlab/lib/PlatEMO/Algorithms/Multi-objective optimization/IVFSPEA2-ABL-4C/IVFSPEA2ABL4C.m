@@ -43,11 +43,13 @@ classdef IVFSPEA2ABL4C < ALGORITHM
                 [Fitness, ~, ~] = CalFitness(Population.objs);
 
                 % Generate offspring via Tournament Selection + GA operators
-                MatingPool = TournamentSelection(2, Mating_N, Fitness);
-                Offspring  = OperatorGA(Problem, Population(MatingPool));
+                if Mating_N > 0
+                    MatingPool = TournamentSelection(2, Mating_N, Fitness);
+                    Offspring  = OperatorGA(Problem, Population(MatingPool));
 
-                % Environmental selection (survival)
-                [Population, Fitness] = EnvironmentalSelection([Population, Offspring], Problem.N);
+                    % Environmental selection (survival)
+                    [Population, Fitness] = EnvironmentalSelection([Population, Offspring], Problem.N);
+                end
 
                 SPEA2_Gen = SPEA2_Gen + 1;
             end

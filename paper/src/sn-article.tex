@@ -122,7 +122,7 @@
 \affil[3]{\orgdiv{Department}, \orgname{Organization}, \orgaddress{\street{Street}, \city{City}, \postcode{610101}, \state{State}, \country{Country}}}
 
 \abstract{%
-	Multi-objective optimization problems (MOPs) require approximating a set of non-dominated solutions that balances conflicting objectives under limited evaluation budgets. Although SPEA2 remains a widely adopted baseline due to its elitist archiving and density-aware fitness assignment, its search dynamics can stagnate on challenging landscapes where locally promising regions become penalized by density pressure. This paper presents IVF/SPEA2, a controlled hybridization of SPEA2 with the In Vitro Fertilization (IVF) procedure, in which IVF is activated under a fixed function evaluation budget and aligned with SPEA2's fitness-and-archiving logic through a relaxed acceptance criterion based on SPEA2 fitness ranking. Experiments were conducted in PlatEMO using ZDT, DTLZ, WFG, MaF, and RWMOP benchmark suites, with the main synthetic benchmark including both established and additional baselines (AGE-MOEA-II and AR-MOEA). Performance was assessed primarily using IGD and validated by unadjusted Wilcoxon rank-sum tests over 100 runs per synthetic configuration (with robust 60-run recomputation for the engineering RWMOP suite), with a Holm-Bonferroni robustness check for the primary IVF/SPEA2-versus-SPEA2 comparison. A multi-problem sensitivity analysis identifies stable parameter regions, while the ablation evidence on the top-$2c$ father selection rule is analyzed on strict common-run subsets due to uneven local run availability. The results show that IVF/SPEA2 frequently improves over canonical SPEA2, but with reduced significance counts under multiplicity control and with clear problem-dependent failure cases. These findings support IVF/SPEA2 as a useful but non-universal memetic enhancement whose benefits depend on landscape structure and statistical interpretation choices.%
+	Multi-objective optimization problems (MOPs) require approximating a set of non-dominated solutions that balances conflicting objectives under limited evaluation budgets. Although SPEA2 remains a widely adopted baseline due to its elitist archiving and density-aware fitness assignment, its search dynamics can stagnate on challenging landscapes where locally promising regions become penalized by density pressure. This paper presents IVF/SPEA2, a controlled hybridization of SPEA2 with the In Vitro Fertilization (IVF) procedure, in which IVF is activated under a fixed function evaluation budget and aligned with SPEA2's fitness-and-archiving logic through a relaxed acceptance criterion based on SPEA2 fitness ranking. Experiments were conducted in PlatEMO using ZDT, DTLZ, WFG, MaF, and RWMOP benchmark suites, with the main synthetic benchmark including both established and additional baselines (AGE-MOEA-II and AR-MOEA). Performance was assessed primarily using IGD and validated by unadjusted Wilcoxon rank-sum tests over 60 independent runs per configuration, with a Holm-Bonferroni robustness check for the primary IVF/SPEA2-versus-SPEA2 comparison. A multi-problem sensitivity analysis identifies stable parameter regions, while the ablation evidence on the top-$2c$ father selection rule is analyzed on strict common-run subsets due to uneven local run availability. The results show that IVF/SPEA2 frequently improves over canonical SPEA2, but with reduced significance counts under multiplicity control and with clear problem-dependent failure cases. These findings support IVF/SPEA2 as a useful but non-universal memetic enhancement whose benefits depend on landscape structure and statistical interpretation choices.%
 }
 
 \keywords{memetic computing, SPEA2, in vitro fertilization, multiobjective optimization, Pareto front}
@@ -199,7 +199,7 @@ The AR operator proceeds as follows within each activated generation:
 	      \textbf{Tie-breaking.} When multiple surviving offspring share the same fitness value, the offspring with the lowest index in the fitness-sorted population is selected as the new father (i.e., ties are broken by rank order after environmental selection).
 
 	      \textbf{Duplicate handling.} During collection, the father is explicitly excluded from the mother set to prevent self-recombination. However, no additional deduplication is applied: duplicate objective vectors may coexist in the population, and SPEA2's density estimation naturally penalizes such duplicates through the $k$-nearest-neighbor distance $D(i)$, which approaches zero when identical solutions are present.
-	\item \textbf{Budget adjustment.} Let $F_{\text{IVF}}$ denote the number of evaluations consumed by IVF. The host algorithm then generates $\max(N - F_{\text{IVF}}, 2)$ offspring using standard SPEA2 variation, ensuring that the total number of offspring per generation remains approximately $N$.
+	\item \textbf{Budget adjustment.} Let $F_{\text{IVF}}$ denote the number of evaluations consumed by IVF. The host algorithm then generates $N - F_{\text{IVF}}$ offspring using standard SPEA2 variation (or zero offspring if $F_{\text{IVF}} = N$), ensuring that the total number of evaluations per generation is exactly $N$.
 \end{enumerate}
 
 \begin{algorithm}[t]
@@ -233,7 +233,9 @@ The AR operator proceeds as follows within each activated generation:
 		\EndIf
 		\EndFor
 		\EndIf
-		\State Generate $\max(N-F,\, 2)$ offspring using standard SPEA2 variation; evaluate; $FE \gets FE + (N-F)$
+		\If{$F < N$}
+		\State Generate $N-F$ offspring using standard SPEA2 variation; evaluate; $FE \gets FE + (N-F)$
+		\EndIf
 		\State Set $P_{t+1}$ from the evaluated offspring set of size $N$
 		\State $t \gets t+1$
 		\EndWhile
@@ -243,7 +245,7 @@ The AR operator proceeds as follows within each activated generation:
 
 
 \subsection{Coupling Strategy and Function Evaluation Budget}\label{subsec:coupling}
-The coupling mechanism is integrated just before the host algorithm generates its traditional offspring. In each generation, IVF/SPEA2 maintains a fixed population size $N$ by allocating a portion of the generation’s evaluation budget to the IVF module. Let $F$ denote the number of offspring produced by IVF during a generation, constrained by $F \leq N$. The host algorithm then generates $N - F$ additional offspring using the standard SPEA2 reproduction operators, ensuring that exactly $N$ offspring are produced per generation in total.
+The coupling mechanism is integrated just before the host algorithm generates its traditional offspring. In each generation, IVF/SPEA2 maintains a fixed population size $N$ by allocating a portion of the generation’s evaluation budget to the IVF module. Let $F$ denote the number of offspring produced by IVF during a generation, constrained by $F \leq N$. The host algorithm then generates $N - F$ additional offspring using the standard SPEA2 reproduction operators (or skips GA reproduction entirely when $F = N$), yielding exactly $N$ total evaluations per generation.
 
 The activation of IVF in a given generation is governed by the total Function Evaluations (FEs) consumed so far and by the execution rate parameter $r$, which represents the percentage of total evaluations that IVF will consume. This mechanism allows some generations to remain unmodified, reproducing the behavior of canonical SPEA2, while enabling calibrated intervention when activated.
 
@@ -281,7 +283,7 @@ The collection stage selects high-quality genetic material from the current popu
 The genetic manipulation stage applies specialized genetic operations on the collected solutions, enabling both intensification (subtle modifications of known solutions) and diversification (generation of novel solutions). The module can perform multiple cycles while respecting the constraint $F \leq N$ in each generation.
 
 \subsubsection{Transfer Stage}
-The transfer stage integrates IVF-derived solutions into the host algorithm. After each IVF cycle, offspring are combined with the current population and environmental selection restores the population to size $N$. The cycle continuation criterion (Section~\ref{subsec:adaptation}) then determines whether to initiate a subsequent cycle by checking if the best surviving offspring improves upon the current father. Once IVF terminates (either by exhausting the maximum cycles $\ell$, exceeding the per-generation budget, or failing to improve), the module has consumed $F$ evaluations, and the host generates $\max(N - F, 2)$ standard offspring, maintaining a constant evaluation budget per generation.
+The transfer stage integrates IVF-derived solutions into the host algorithm. After each IVF cycle, offspring are combined with the current population and environmental selection restores the population to size $N$. The cycle continuation criterion (Section~\ref{subsec:adaptation}) then determines whether to initiate a subsequent cycle by checking if the best surviving offspring improves upon the current father. Once IVF terminates (either by exhausting the maximum cycles $\ell$, exceeding the per-generation budget, or failing to improve), the module has consumed $F$ evaluations, and the host generates $N - F$ standard offspring (or none if $F = N$), maintaining exactly $N$ evaluations per generation.
 
 Overall, IVF/SPEA2 preserves SPEA2’s elitist evolutionary flow while introducing a controlled memetic component at the reproduction stage, explicitly aligned with SPEA2’s density-aware fitness assignment.
 
@@ -292,7 +294,7 @@ Overall, IVF/SPEA2 preserves SPEA2’s elitist evolutionary flow while introduci
 \subsection{Platform and Algorithms}\label{subsec:platform}
 Experiments were conducted using the PlatEMO platform \cite{platemo} in MATLAB to compare the proposed IVF/SPEA2 algorithm with both established and additional multi-objective evolutionary algorithms: SPEA2 \cite{zitzler2001spea2}, MFO-SPEA2, SPEA2+SDE, NSGA-II \cite{deb2002fast}, NSGA-III \cite{deb2014nsga3}, MOEA/D \cite{zhang2007moead}, AGE-MOEA-II, and AR-MOEA. The benchmark algorithms were executed using their default parameter settings as defined in PlatEMO version 24.2.0.2923080.
 
-For AGE-MOEA-II and AR-MOEA, archived local synthetic-benchmark runs provide complete coverage of the 51 benchmark instances (100 runs each), allowing direct instance-wise comparisons under the same population size and function evaluation budget.
+For AGE-MOEA-II and AR-MOEA, archived local synthetic-benchmark runs provide complete coverage of the 51 benchmark instances (60 runs each), allowing direct instance-wise comparisons under the same population size and function evaluation budget.
 
 For the IVF module in IVF/SPEA2, the operator instantiated in the experiments is Assisted Recombination (AR), with configurations grounded in prior studies: Collection Size $c = 0.11$ (11\% of the population size) and Execution Rate $r = 0.10$ (10\% of evaluations). Table~\ref{tab:params} consolidates all algorithmic parameters.
 
@@ -307,10 +309,9 @@ For the IVF module in IVF/SPEA2, the operator instantiated in the experiments is
 		Parameter                             & Value                                                    & Scope                     \\
 		\midrule
 		\multicolumn{3}{@{}l@{}}{\textit{Shared experimental protocol}}                                                              \\
-		Population size ($N$)                 & 100                                                      & All algorithms            \\
+		Population size ($N$)                 & 100\textsuperscript{a}                                   & All algorithms            \\
 		Max.\ evaluations ($FE_{\max}$)       & 100{,}000                                                & All algorithms            \\
-		Independent runs (synthetic suites)   & 100                                                      & All algorithms            \\
-		Independent runs (RWMOP robust)       & 60                                                       & RWMOP9/21/8 IGD$_{PF}$/HV \\
+		Independent runs                      & 60                                                       & All algorithms            \\
 		SBX crossover ($p_c$, $\eta_c$)       & $1$, $20$                                                & All algorithms            \\
 		Polynomial mutation ($p_m$, $\eta_m$) & $1/D$, $20$                                              & All algorithms            \\
 		Mating selection                      & Binary tournament                                        & All algorithms            \\
@@ -360,6 +361,8 @@ For the IVF module in IVF/SPEA2, the operator instantiated in the experiments is
 		Cycle continuation                    & Strict fitness improvement ($F(x^*) < F(\text{father})$) &                           \\
 		\botrule
 	\end{tabularx}
+	\smallskip
+	\noindent\textsuperscript{a} For NSGA-III and MOEA/D, $N$ is adjusted to the nearest value compatible with the Das--Dennis reference point scheme.
 \end{table*}
 
 
@@ -392,10 +395,10 @@ For statistical validation, the Wilcoxon rank-sum test was applied to compare al
 
 To account for multiplicity in the primary claim (IVF/SPEA2 vs. SPEA2 across instances), we also performed a Holm--Bonferroni correction separately for $M=2$ and $M=3$. This correction is used as a robustness analysis and is reported alongside the unadjusted counts in Section~\ref{subsec:results-spea2}.
 
-Due to the stochastic nature of the algorithms, each synthetic benchmark configuration was executed 100 times for IVF/SPEA2 and for each compared algorithm (SPEA2, MFO-SPEA2, SPEA2+SDE, NSGA-II, NSGA-III, MOEA/D, AGE-MOEA-II, and AR-MOEA), with performance data collected per run using IGD. For robust engineering post-processing (RWMOP9, RWMOP21, and RWMOP8), 60 complete final-population runs per algorithm were used to keep matched coverage for both IGD (against empirical PF) and HV.
+Due to the stochastic nature of the algorithms, each benchmark configuration was executed 60 times for IVF/SPEA2 and for each compared algorithm (SPEA2, MFO-SPEA2, SPEA2+SDE, NSGA-II, NSGA-III, MOEA/D, AGE-MOEA-II, and AR-MOEA), with performance data collected per run using IGD. The same 60-run protocol applies to both the synthetic suites and the engineering RWMOP suite, with the latter using robust common-run matching and empirical Pareto front recomputation for IGD and HV.
 
 \subsection{Threats to validity}\label{subsec:validity}
-\textbf{Internal validity.} IVF/SPEA2 adopts IVF parameters ($c=0.11$, $r=0.10$) grounded in prior IVF studies. Although this choice supports a controlled evaluation under a fixed budget, different parameterizations could alter the observed gains. To mitigate stochastic effects, synthetic-suite configurations use 100 independent runs per algorithm and are compared through nonparametric statistical testing; the robust engineering re-analysis uses 60 complete runs per algorithm with identical metric recomputation rules.
+\textbf{Internal validity.} IVF/SPEA2 adopts IVF parameters ($c=0.11$, $r=0.10$) grounded in prior IVF studies. Although this choice supports a controlled evaluation under a fixed budget, different parameterizations could alter the observed gains. To mitigate stochastic effects, all configurations use 60 independent runs per algorithm and are compared through nonparametric statistical testing.
 
 \textbf{Construct validity.} Performance is measured primarily using IGD, which captures both convergence and diversity relative to a reference set. While IGD is widely used in multi-objective optimization, conclusions may vary under alternative indicators (e.g., hypervolume), especially on instances with irregular fronts or high distributional dispersion. The present study partially mitigates this risk with IQR reporting, effect-size analysis, and an explicit IGD--HV cross-check for $M=2$ (Section~\ref{subsec:igd-hv-m2}), but does not provide full HV coverage across all algorithms and objective counts.
 
@@ -423,8 +426,8 @@ To make the evidence trail explicit, Table~\ref{tab:claims_summary} consolidates
 		IVF/SPEA2 vs. SPEA2 (IGD, unadjusted)       & 16/0/12           & 15/2/6  \\
 		IVF/SPEA2 vs. SPEA2 (IGD, Holm)             & 11/0/17           & 10/1/12 \\
 		IVF/SPEA2 vs. SPEA2 (HV, unadjusted / Holm) & 13/2/13 ; 11/1/16 & --      \\
-		IVF/SPEA2 vs. AGE-MOEA-II (IGD)             & 24/1/3            & 8/13/2  \\
-		IVF/SPEA2 vs. AR-MOEA (IGD)                 & 8/18/2            & 16/2/5  \\
+		IVF/SPEA2 vs. AGE-MOEA-II (IGD)             & 24/1/3            & 8/12/3  \\
+		IVF/SPEA2 vs. AR-MOEA (IGD)                 & 8/17/3            & 16/2/5  \\
 		\botrule
 	\end{tabular}
 \end{table}
@@ -443,55 +446,36 @@ The engineering suite in Section~\ref{subsec:engineering} shows a similar non-eq
 
 
 
-\subsection{Comparison Against Established and Recent Baselines}\label{subsec:results-baselines}
-To contextualize performance within the broader MOEA landscape, we compare IVF/SPEA2 against seven baselines: MFO-SPEA2, SPEA2+SDE, NSGA-II, NSGA-III, MOEA/D, AGE-MOEA-II, and AR-MOEA, using SPEA2 as the reference baseline. Table~\ref{tab:pairwise_vs_spea2} summarizes wins ($+$), losses ($-$), and ties ($=$) based on unadjusted Wilcoxon rank-sum tests applied to IGD.
+\subsection{Comparison Against All Baselines}\label{subsec:results-baselines}
+Table~\ref{tab:ivf_vs_all} summarizes the pairwise performance of IVF/SPEA2 against all eight baselines using unadjusted Wilcoxon rank-sum tests on IGD. All counts are from IVF/SPEA2's perspective: $+$ means IVF/SPEA2 is significantly better, $-$ significantly worse, and $=$ no significant difference. These broader comparisons are exploratory and were not corrected for multiplicity; only the primary IVF/SPEA2-versus-SPEA2 comparison received Holm--Bonferroni adjustment (Section~\ref{subsec:results-spea2}). At $\alpha=0.05$ across $8 \times 51 = 408$ unadjusted pairwise tests, approximately 20 false positives are expected under the global null; therefore, individual instance-level results should be interpreted as exploratory, and aggregate win--loss patterns carry more evidential weight than any single comparison.
 
-As shown in Table~\ref{tab:pairwise_vs_spea2}, IVF/SPEA2 is the only algorithm with zero losses against SPEA2 in the bi-objective setting (16/0/12), and it remains positive in tri-objective problems (15/2/6). The two added baselines show objective-dependent behavior: AGE-MOEA-II is weak in $M=2$ (2/24/2) but competitive in $M=3$ (11/7/5), while AR-MOEA is strong in $M=2$ (18/8/2) and weak in $M=3$ (3/18/2).
-\begin{table}[t]
-	\caption{Comparison of algorithms vs.\ SPEA2 using IGD and unadjusted Wilcoxon rank-sum tests ($p<0.05$).}\label{tab:pairwise_vs_spea2}%
-	\centering
-	\begin{tabular}{lrrr}
-		\toprule
-		Algorithm   & $+$ & $-$ & $=$      \\
-		\midrule
-		\multicolumn{4}{l}{\textbf{$M=2$}} \\
-		IVF/SPEA2   & 16  & 0   & 12       \\
-		MFO-SPEA2   & 3   & 1   & 24       \\
-		SPEA2+SDE   & 0   & 28  & 0        \\
-		NSGA-II     & 1   & 26  & 1        \\
-		NSGA-III    & 18  & 8   & 2        \\
-		MOEA/D      & 8   & 18  & 2        \\
-		AGE-MOEA-II & 2   & 24  & 2        \\
-		AR-MOEA     & 18  & 8   & 2        \\
-		\midrule
-		\multicolumn{4}{l}{\textbf{$M=3$}} \\
-		IVF/SPEA2   & 15  & 2   & 6        \\
-		MFO-SPEA2   & 2   & 3   & 18       \\
-		SPEA2+SDE   & 3   & 19  & 1        \\
-		NSGA-II     & 1   & 22  & 0        \\
-		NSGA-III    & 4   & 18  & 1        \\
-		MOEA/D      & 0   & 22  & 1        \\
-		AGE-MOEA-II & 11  & 7   & 5        \\
-		AR-MOEA     & 3   & 18  & 2        \\
-		\botrule
-	\end{tabular}
-\end{table}
-
-To directly compare the proposed method against the two added baselines, Table~\ref{tab:ivf_vs_modern} reports IVF/SPEA2-versus-baseline counts. IVF/SPEA2 outperforms AGE-MOEA-II in $M=2$ (24/1/3) and AR-MOEA in $M=3$ (16/2/5), but underperforms against AR-MOEA in $M=2$ (8/18/2) and against AGE-MOEA-II in $M=3$ (8/13/2). This reinforces that relative ranking is strongly objective-count dependent.
+In the bi-objective setting, IVF/SPEA2 shows strong dominance over NSGA-II (27/0/1), SPEA2+SDE (27/0/1), and AGE-MOEA-II (24/1/3), while maintaining a clean record against SPEA2 (16/0/12). The method is outperformed by NSGA-III (8/18/2) and AR-MOEA (8/17/3), which are strong $M=2$ competitors. In the tri-objective setting, IVF/SPEA2 scales well: it wins decisively against MOEA/D (21/0/2), NSGA-II (20/1/2), and NSGA-III (17/3/3), and remains competitive against all baselines except AGE-MOEA-II (8/12/3). Notably, NSGA-III and AR-MOEA reverse from beating IVF/SPEA2 in $M=2$ to losing in $M=3$, while AGE-MOEA-II shows the opposite reversal, indicating that relative ranking is strongly objective-count dependent.
 
 \begin{table}[t]
-	\caption{Direct comparison of IVF/SPEA2 against added baselines using IGD and unadjusted Wilcoxon rank-sum tests ($p<0.05$). Counts are wins/losses/ties from IVF/SPEA2's perspective.}\label{tab:ivf_vs_modern}%
+	\caption{IVF/SPEA2 vs.\ all baselines using IGD and unadjusted Wilcoxon rank-sum tests ($p<0.05$). Counts are wins/losses/ties from IVF/SPEA2's perspective ($+$ = IVF/SPEA2 better, $-$ = worse, $=$ = no significant difference).}\label{tab:ivf_vs_all}%
 	\centering
 	\begin{tabular}{lrrr}
 		\toprule
 		Baseline    & $+$ & $-$ & $=$      \\
 		\midrule
-		\multicolumn{4}{l}{\textbf{$M=2$}} \\
+		\multicolumn{4}{l}{\textbf{$M=2$ (28 instances)}} \\
+		SPEA2       & 16  & 0   & 12       \\
+		MFO-SPEA2   & 13  & 3   & 12       \\
+		SPEA2+SDE   & 27  & 0   & 1        \\
+		NSGA-II     & 27  & 0   & 1        \\
+		NSGA-III    & 8   & 18  & 2        \\
+		MOEA/D      & 18  & 8   & 2        \\
 		AGE-MOEA-II & 24  & 1   & 3        \\
-		AR-MOEA     & 8   & 18  & 2        \\
+		AR-MOEA     & 8   & 17  & 3        \\
 		\midrule
-		\multicolumn{4}{l}{\textbf{$M=3$}} \\
-		AGE-MOEA-II & 8   & 13  & 2        \\
+		\multicolumn{4}{l}{\textbf{$M=3$ (23 instances)}} \\
+		SPEA2       & 15  & 2   & 6        \\
+		MFO-SPEA2   & 16  & 3   & 4        \\
+		SPEA2+SDE   & 17  & 3   & 3        \\
+		NSGA-II     & 20  & 1   & 2        \\
+		NSGA-III    & 17  & 3   & 3        \\
+		MOEA/D      & 21  & 0   & 2        \\
+		AGE-MOEA-II & 8   & 12  & 3        \\
 		AR-MOEA     & 16  & 2   & 5        \\
 		\botrule
 	\end{tabular}
@@ -597,7 +581,7 @@ For tri-objective problems (Table~\ref{tab:igd_m3_detailed}), IVF/SPEA2 obtains 
 	\end{table*}
 \fi
 
-Fig.~\ref{fig:boxplots_m3} presents boxplots for the tri-objective setting with the same full baseline set. The visual patterns corroborate the tabular results: AGE-MOEA-II appears more competitive than AR-MOEA in $M=3$, matching the objective-dependent reversal seen in Table~\ref{tab:pairwise_vs_spea2}. IVF/SPEA2 still attains low medians on several DTLZ instances, while DTLZ4 and MaF5 remain highly dispersed cases where practical degradation can coexist with weak or mixed rank-test signals.
+Fig.~\ref{fig:boxplots_m3} presents boxplots for the tri-objective setting with the same full baseline set. The visual patterns corroborate the tabular results: AGE-MOEA-II appears more competitive than AR-MOEA in $M=3$, matching the objective-dependent reversal seen in Table~\ref{tab:ivf_vs_all}. IVF/SPEA2 still attains low medians on several DTLZ instances, while DTLZ4 and MaF5 remain highly dispersed cases where practical degradation can coexist with weak or mixed rank-test signals. The anomalous IGD distributions on these instances are consistent with known landscape-specific sensitivities (DTLZ4's biased density toward the Pareto front boundary, MaF5's degenerate geometry) and were verified against the raw pipeline output to rule out processing artifacts.
 
 \begin{figure*}[t]
 	\centering
@@ -643,9 +627,9 @@ Importantly, restricting the analysis to the three fully powered instances ($n=3
 \subsection{Engineering Benchmarks: RWMOP Suite}\label{subsec:engineering}
 To strengthen external validation beyond a single engineering case, we evaluate IVF/SPEA2 on three constrained real-world RWMOP problems from PlatEMO: RWMOP9 (bi-objective), RWMOP21 (bi-objective), and RWMOP8 (tri-objective). The selection follows the pre-defined protocol in Section~\ref{subsec:engineering-selection}, ensuring meaningful common-run coverage under identical budgets.
 
-Following the robust post-processing protocol, IGD is recomputed against an empirical non-dominated reference front per problem (built from all algorithms/runs), and HV is computed with each problem reference point. We use strict common-run matching with 60 runs per algorithm and $N=100$, $\mathrm{FE}_{\max}=100{,}000$.
+Following the robust post-processing protocol, IGD is recomputed against an empirical non-dominated reference front per problem (built from all algorithms/runs), and HV is computed with each problem reference point. We use strict common-run matching with 60 runs per algorithm and $N=100$, $\mathrm{FE}_{\max}=100{,}000$. Not all algorithms produce valid metric values on every problem: on RWMOP8, SPEA2+SDE yields valid IGD/HV in only 10 of 60 runs (low feasibility rate), and MOEA/D produces zero feasible runs, excluding it from statistical comparison on that instance.
 
-Table~\ref{tab:engineering} summarizes pairwise signs against IVF/SPEA2 across the full baseline set. The pattern is explicitly problem-dependent. On RWMOP9, IVF/SPEA2 remains strongest by IGD (7/1/0) while HV is mixed (3/2/3). On RWMOP21, both IGD and HV are balanced (3/2/3), with clear wins and losses against different baselines. On RWMOP8, IVF/SPEA2 is mostly outperformed by other methods under both indicators (1/2/5), showing that transferability is not uniform across engineering landscapes.
+Table~\ref{tab:engineering} summarizes pairwise signs against IVF/SPEA2 across the full baseline set. The pattern is explicitly problem-dependent. On RWMOP9, IVF/SPEA2 remains strongest by IGD (7/1/0) while HV is mixed (3/2/3). On RWMOP21, both IGD and HV are balanced (3/2/3), with clear wins and losses against different baselines. On RWMOP8, IVF/SPEA2 is mostly outperformed by other methods under both indicators (1/1/5 IGD, 1/1/5 HV; MOEA/D excluded due to zero valid runs), showing that transferability is not uniform across engineering landscapes.
 
 \begin{table}[t]
 	\caption{RWMOP engineering suite (MAIN), robust metric recomputation with common-run matching ($n=60$ per algorithm). Entries are pairwise win/equal/loss counts from IVF/SPEA2's perspective against eight baselines, using Wilcoxon rank-sum tests ($\alpha=0.05$).}
@@ -657,10 +641,14 @@ Table~\ref{tab:engineering} summarizes pairwise signs against IVF/SPEA2 across t
 		\midrule
 		RWMOP9  & 2   & 7/1/0         & 3/2/3        \\
 		RWMOP21 & 2   & 3/2/3         & 3/2/3        \\
-		RWMOP8  & 3   & 1/2/5         & 1/2/5        \\
+		RWMOP8\textsuperscript{b}  & 3   & 1/1/5         & 1/1/5        \\
 		\botrule
 	\end{tabular}
+	\smallskip
+	\noindent\textsuperscript{b} MOEA/D excluded (0/60 valid runs); SPEA2+SDE compared on 10 valid runs only.
 \end{table}
+
+The IGD--HV discordance on RWMOP9 (7/1/0 vs.\ 3/2/3) likely reflects a convergence--spread trade-off: IGD rewards proximity to the reference front, which IVF intensification directly targets, while HV is more sensitive to boundary coverage, where density-penalized IVF offspring may be truncated. This interpretation is consistent with the mechanistic analysis in Section~\ref{subsec:discussion-mechanism} and highlights that indicator choice can reverse algorithmic rankings even on the same instance.
 
 Taken together, the engineering evidence should be interpreted as a transferability check with explicit scope boundaries: IVF/SPEA2 can be competitive on some constrained real-world instances, but the results do not support universal real-world dominance across indicators or problem classes.
 
@@ -678,26 +666,26 @@ The partial IGD--HV cross-check for $M=2$ (Section~\ref{subsec:igd-hv-m2}) yield
 A second nuance is practical versus statistical disagreement on DTLZ4 ($M=3$): IVF/SPEA2 has a much worse median than SPEA2 but receives a non-significant symbol because both distributions are extremely dispersed and heavily overlapping. This case reinforces that significance labels alone are insufficient, and that medians plus IQR must be interpreted jointly.
 
 \subsection{Comparative Behavior vs.\ Baselines}\label{subsec:discussion-comparative}
-When compared to established and added algorithms (NSGA-II, NSGA-III, MOEA/D, MFO-SPEA2, SPEA2+SDE, AGE-MOEA-II, AR-MOEA), IVF/SPEA2 remains competitive but not dominant. The method keeps a strong profile against SPEA2 in both objective settings (16/0/12 in $M=2$ and 15/2/6 in $M=3$), while direct comparisons against modern baselines are mixed (Table~\ref{tab:ivf_vs_modern}), reinforcing the understanding that no single algorithm dominates across all problem types.
+When compared to all baselines (Table~\ref{tab:ivf_vs_all}), IVF/SPEA2 remains competitive but not dominant. The method keeps a clean record against SPEA2 (16/0/12 in $M=2$ and 15/2/6 in $M=3$) and dominates several baselines in both settings, while being outperformed by NSGA-III and AR-MOEA in $M=2$ and by AGE-MOEA-II in $M=3$, reinforcing the understanding that no single algorithm dominates across all problem types.
 
 The engineering suite (Section~\ref{subsec:engineering}) applies the same full baseline set used in the synthetic suites under robust metric recomputation. The results are not uniform: RWMOP9 favors IVF/SPEA2 under IGD$_{PF}$, RWMOP21 is balanced, and RWMOP8 is largely unfavorable to IVF/SPEA2 under both IGD and HV. This split indicates that constrained real-world behavior is strongly problem dependent, and that the relative ordering changes with indicator and landscape characteristics.
 
 The baseline set now combines six established algorithms with two added baselines (AGE-MOEA-II and AR-MOEA), all under the same FE budget and PlatEMO defaults. This reduces the risk of a legacy-only comparison while preserving protocol consistency. IVF/NSGA-III~\cite{Sampaio2024}, for instance, remains cited as related work rather than a direct baseline because it uses a different host algorithm and IVF parameterization, making attribution of performance differences ambiguous. A broader modern set (e.g., RVEA, AnD) is still a natural next step.
 
 \subsection{Counterintuitive Baseline Behavior}\label{subsec:discussion-counterintuitive}
-The aggregate win--loss statistics in Table~\ref{tab:pairwise_vs_spea2} obscure problem-specific failure modes that merit closer examination, as they clarify the structural advantages of density-based approaches in certain problem classes.
+The aggregate win--loss statistics in Table~\ref{tab:ivf_vs_all} obscure problem-specific failure modes that merit closer examination, as they clarify the structural advantages of density-based approaches in certain problem classes.
 
 \textbf{NSGA-III: dimensionality-dependent degradation.}
-NSGA-III achieves one of the strongest $M=2$ profiles (18 wins, 8 losses) yet suffers a sharp decline in $M=3$ (4 wins, 18 losses). This reversal arises from NSGA-III's reliance on Das--Dennis reference points \cite{das1998normal}, which distribute uniformly on a simplex lattice. For $M=2$, a modest number of reference points ($N=100$) provides adequate coverage of the one-dimensional front. For $M=3$, however, the same budget produces a sparser lattice on the two-dimensional simplex, and the population size must be adjusted to match the reference point count, altering the effective search dynamics. On instances where the Pareto front geometry deviates from a regular simplex (e.g., MaF4, MaF5, WFG problems with irregular boundaries), many reference points have no associated solution, wasting selection pressure. Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} confirm this pattern: NSGA-III's median IGD on MaF4 ($M=3$) is $3.38\times10^{-1}$, substantially worse than both SPEA2 ($2.42\times10^{-1}$) and IVF/SPEA2 ($2.40\times10^{-1}$).
+IVF/SPEA2 loses to NSGA-III in the majority of $M=2$ instances (8/18/2) yet reverses sharply in $M=3$ (17/3/3). This reversal arises from NSGA-III's reliance on Das--Dennis reference points \cite{das1998normal}, which distribute uniformly on a simplex lattice. For $M=2$, a modest number of reference points ($N=100$) provides adequate coverage of the one-dimensional front. For $M=3$, however, the same budget produces a sparser lattice on the two-dimensional simplex, and the population size must be adjusted to match the reference point count, altering the effective search dynamics. On instances where the Pareto front geometry deviates from a regular simplex (e.g., MaF4, MaF5, WFG problems with irregular boundaries), many reference points have no associated solution, wasting selection pressure. Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} confirm this pattern: NSGA-III's median IGD on MaF4 ($M=3$) is $3.38\times10^{-1}$, substantially worse than both SPEA2 ($2.42\times10^{-1}$) and IVF/SPEA2 ($2.40\times10^{-1}$).
 
 \textbf{MOEA/D: structural failure on disconnected fronts.}
 MOEA/D exhibits the largest performance variability across problem classes. While competitive on problems with smooth, connected Pareto fronts (e.g., DTLZ1, DTLZ2), it incurs severe losses on disconnected fronts. On ZDT3 ($M=2$), MOEA/D's median IGD ($1.21\times10^{-2}$) is 2.5$\times$ worse than SPEA2's ($4.92\times10^{-3}$); on DTLZ7 ($M=2$), the gap is even larger ($7.40\times10^{-3}$ vs.\ $4.77\times10^{-3}$) and accompanied by extreme variance (IQR spanning $0.438$). This failure is mechanistic: MOEA/D's Tchebycheff or PBI decomposition assumes a connected, roughly convex front, and weight vectors assigned to gaps between disconnected segments attract solutions toward non-existent regions, degrading both convergence and diversity. In contrast, SPEA2's density-based truncation adapts naturally to front topology, explaining its robustness on these instances.
 
 \textbf{AGE-MOEA-II and AR-MOEA: objective-dependent reversals.}
-The two added baselines exhibit complementary profiles rather than uniform superiority. AGE-MOEA-II is weak against SPEA2 in $M=2$ (2/24/2) but competitive in $M=3$ (11/7/5), whereas AR-MOEA is strong in $M=2$ (18/8/2) and weak in $M=3$ (3/18/2). The direct IVF/SPEA2 comparisons in Table~\ref{tab:ivf_vs_modern} follow the same reversal pattern. This indicates that these methods respond differently to objective-count scaling and front geometry, and that single-metric aggregate rankings should be interpreted with explicit dimensional context.
+The two added baselines exhibit complementary profiles rather than uniform superiority. Against IVF/SPEA2 (Table~\ref{tab:ivf_vs_all}), AGE-MOEA-II is overwhelmingly outperformed in $M=2$ (24/1/3) but reverses to a winning position in $M=3$ (8/12/3), whereas AR-MOEA is strong against IVF/SPEA2 in $M=2$ (8/17/3) and weak in $M=3$ (16/2/5). This indicates that these methods respond differently to objective-count scaling and front geometry, and that single-metric aggregate rankings should be interpreted with explicit dimensional context.
 
 \textbf{Implications for IVF/SPEA2.}
-The absence of statistically significant losses for IVF/SPEA2 under $M=2$ (Table~\ref{tab:pairwise_vs_spea2}) is notable in this context: it indicates that the IVF module does not introduce the structural vulnerabilities observed in reference-point or decomposition-based methods. Because IVF operates within SPEA2's density-aware framework and its acceptance criterion respects SPEA2's fitness ranking, the hybridization inherits SPEA2's robustness to front geometry while providing additional convergence pressure on problems where SPEA2 alone stagnates.
+The absence of statistically significant losses for IVF/SPEA2 against SPEA2 under $M=2$ (Table~\ref{tab:ivf_vs_all}) is notable in this context: it indicates that the IVF module does not introduce the structural vulnerabilities observed in reference-point or decomposition-based methods. Because IVF operates within SPEA2's density-aware framework and its acceptance criterion respects SPEA2's fitness ranking, the hybridization inherits SPEA2's robustness to front geometry while providing additional convergence pressure on problems where SPEA2 alone stagnates.
 
 \subsection{Effect Size and Practical Significance}\label{subsec:discussion-effect}
 Beyond statistical significance, Vargha--Delaney $A_{12}$ effect size analysis indicates practical differences in certain categories. Fig.~\ref{fig:a12_effect_size} summarizes the $A_{12}$ values across all benchmark instances, grouped by suite and objective count. Stronger effects are observed on problems featuring regular Pareto front geometries (e.g., MaF1, MaF3, MaF6 with $A_{12} > 0.71$), as visually confirmed by the darker cells in Fig.~\ref{fig:a12_effect_size}. These favorable outcomes, however, are limited to specific structures and should not be generalized to all scenarios.
@@ -737,7 +725,7 @@ In canonical SPEA2, each generation requires: (i)~dominance comparison in $O(N^2
 Table~\ref{tab:runtime_overhead} reports the mean wall-clock runtime (in seconds) of IVF/SPEA2 and SPEA2 over archived independent runs per configuration, along with the ratio $\rho = \bar{t}_{\text{IVF/SPEA2}} / \bar{t}_{\text{SPEA2}}$. Across all bi-objective problems, the mean overhead ratio is $\bar{\rho}_{M=2} = 1.33$ (range: $1.07$--$1.57$); for tri-objective problems, $\bar{\rho}_{M=3} = 1.50$ (range: $1.07$--$2.08$). The overall mean overhead is approximately $34\%$. The higher overhead in $M=3$ reflects the increased cost of SPEA2's $O(N^2 M)$ fitness computation within IVF cycles. Importantly, this overhead is modest relative to the evaluation budget and does not alter the total number of function evaluations, which remains fixed at $FE_{\max} = 100{,}000$ for all algorithms. Using the same synthetic benchmark data integrated for AGE-MOEA-II and AR-MOEA, the aggregated runtime ratios are objective-dependent: IVF/SPEA2 is faster than both added baselines in $M=2$ ($\rho_{\text{IVF/AGE}}=0.82$, $\rho_{\text{IVF/AR}}=0.80$), but in $M=3$ it is slower than AGE-MOEA-II and faster than AR-MOEA ($\rho_{\text{IVF/AGE}}=1.33$, $\rho_{\text{IVF/AR}}=0.90$). The runtime analysis confirms that IVF/SPEA2 introduces a controlled and predictable computational cost while remaining computationally competitive against added baselines in an objective-dependent manner.
 
 \begin{table}[t]
-	\caption{Runtime overhead of IVF/SPEA2 relative to SPEA2. Mean runtime (seconds) over 100 independent runs and ratio $\rho = \bar{t}_{\text{IVF/SPEA2}} / \bar{t}_{\text{SPEA2}}$. Aggregated by objective count.}\label{tab:runtime_overhead}
+	\caption{Runtime overhead of IVF/SPEA2 relative to SPEA2. Mean runtime (seconds) over 60 independent runs and ratio $\rho = \bar{t}_{\text{IVF/SPEA2}} / \bar{t}_{\text{SPEA2}}$. Aggregated by objective count.}\label{tab:runtime_overhead}
 	\centering
 	\scriptsize
 	\begin{tabular}{lrrr}
@@ -767,7 +755,7 @@ Figure~\ref{fig:sensitivity_combined} presents median IGD heatmaps for the three
 	\item \textbf{DTLZ7 ($M=3$):} The landscape is moderately sensitive and largely flat in practical terms, with median IGD from $5.979\times10^{-2}$ to $6.135\times10^{-2}$ (about $2.6\%$ spread). The best setting is $(r=0.125,c=0.53)$, and the default ranks $25/90$.
 \end{itemize}
 
-Across all three problems, the chosen defaults ($c=0.11$, $r=0.10$) remain inside a broad competitive plateau, but are not the best configuration on these instances. Therefore, sensitivity is problem-dependent yet controlled: default parameters are suitable for fixed-protocol benchmarking, whereas targeted per-instance tuning can yield incremental gains.
+Across all three problems, the chosen defaults ($c=0.11$, $r=0.10$) remain inside a broad competitive plateau, but are not the best configuration on these instances. Therefore, sensitivity is problem-dependent yet controlled: default parameters are suitable for fixed-protocol benchmarking, whereas targeted per-instance tuning can yield incremental gains. A limitation of this analysis is that the sensitivity grid uses $\mathrm{FE}_{\max}=25{,}000$, which is four times smaller than the budget used in the main experiments ($\mathrm{FE}_{\max}=100{,}000$); under a larger budget the IVF module operates over more generations and the relative parameter rankings may shift, so the present sensitivity conclusions should be interpreted as indicative rather than definitive for the full-budget setting.
 
 \begin{figure*}[t]
 	\centering

@@ -135,7 +135,7 @@ function [Population, Zmin, IVF_Gen_FE, IVF_Total_FE, Mating_N] = IVF_ABL_1C( ..
     [Population.pai] = deal([]);
     [Population.mae] = deal([]);
 
-    Mating_N = max(Problem.N - IVF_Gen_FE, 2);
+    Mating_N = max(Problem.N - IVF_Gen_FE, 0);
     Zmin = 123412;
     IVF_Total_FE = IVF_Total_FE + IVF_Gen_FE;
 end

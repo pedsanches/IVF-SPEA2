@@ -28,7 +28,7 @@ classdef IVFSPEA2 < ALGORITHM
     methods
         function main(Algorithm, Problem)
             %% Parameter setting
-            [C,R, M, V, Cycles, S, N_Offspring, EARN, N_Obj_Limit] = Algorithm.ParameterSet(13,0.3,0.5,0.5, 2, 1, 1, 0, 0);
+            [C,R, M, V, Cycles, S, N_Offspring, EARN, N_Obj_Limit] = Algorithm.ParameterSet(0.11,0.10,0.5,0.5, 3, 1, 1, 0, 0);
 
             %% Geração da população inicial aleatória
             Population = Problem.Initialization();
@@ -50,9 +50,11 @@ classdef IVFSPEA2 < ALGORITHM
 
                 % Fitness is recalculated inside EnvironmentalSelection
                 [Fitness,~,~] = CalFitness(Population.objs);
-                MatingPool = TournamentSelection(2, Mating_N, Fitness);
-                Offspring  = OperatorGA(Problem, Population(MatingPool));
-                [Population, Fitness] = EnvironmentalSelection([Population, Offspring], Problem.N);
+                if Mating_N > 0
+                    MatingPool = TournamentSelection(2, Mating_N, Fitness);
+                    Offspring  = OperatorGA(Problem, Population(MatingPool));
+                    [Population, Fitness] = EnvironmentalSelection([Population, Offspring], Problem.N);
+                end
 
                 SPEA2_Gen = SPEA2_Gen + 1;
             end
