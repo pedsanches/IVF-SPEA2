@@ -1,17 +1,23 @@
 \begin{table}[t]
-\caption{Ablation study from local recovered data: median IGD (IQR) over common-run subsets. For each problem, $n$ is the number of run IDs shared by all four variants after strict filename filtering and restriction to runs 1--30. Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon rank-sum, $\alpha=0.05$). Best median per instance in \textbf{bold}.}\label{tab:ablation}
+\caption{Ablation study: median IGD (IQR) over common-run subsets ($n=60$ per variant). Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon rank-sum, $\alpha=0.05$). Best median per instance in \textbf{bold}.}\label{tab:ablation}
 \centering\scriptsize
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{lrrrrr}
 \toprule
 Problem & $n$ & IVF/SPEA2 (top-$2c$) & ABL-1C & ABL-4C & ABL-DOM \\ 
 \midrule
-ZDT1(M=2) & 5 & \textbf{3.86(0.05)e-3} & 3.94(0.03)e-3$^{=}$ & 3.92(0.10)e-3$^{=}$ & 3.92(0.13)e-3$^{=}$ \\ 
-WFG4(M=2) & 30 & 1.28(0.02)e-2 & 1.28(0.02)e-2$^{=}$ & \textbf{1.27(0.01)e-2$^{=}$} & 1.27(0.02)e-2$^{=}$ \\ 
-DTLZ1(M=3) & 30 & 2.01(0.03)e-2 & 2.01(0.02)e-2$^{=}$ & 2.01(0.02)e-2$^{=}$ & \textbf{2.01(0.02)e-2$^{=}$} \\ 
-DTLZ7(M=3) & 30 & 5.99(0.17)e-2 & \textbf{5.98(0.18)e-2$^{=}$} & 6.07(0.17)e-2$^{+}$ & 5.99(0.18)e-2$^{=}$ \\ 
-MaF1(M=3) & 5 & 4.10(0.05)e-2 & 4.11(0.02)e-2$^{=}$ & \textbf{4.10(0.05)e-2$^{=}$} & 4.15(0.08)e-2$^{=}$ \\ 
+ZDT1($M$=2) & 60 & 3.92(0.09)e-3 & 3.91(0.09)e-3$^{=}$ & 3.91(0.09)e-3$^{=}$ & \textbf{3.91(0.09)e-3$^{=}$} \\ 
+ZDT6($M$=2) & 60 & 3.07(0.03)e-3 & 3.08(0.03)e-3$^{=}$ & \textbf{3.07(0.02)e-3$^{=}$} & 3.07(0.03)e-3$^{=}$ \\ 
+WFG4($M$=2) & 60 & 1.27(0.02)e-2 & 1.28(0.03)e-2$^{=}$ & \textbf{1.27(0.02)e-2$^{=}$} & 1.28(0.03)e-2$^{+}$ \\ 
+WFG9($M$=2) & 60 & 1.60(0.23)e-2 & 1.60(0.23)e-2$^{=}$ & 1.58(0.23)e-2$^{=}$ & \textbf{1.55(0.18)e-2$^{=}$} \\ 
+DTLZ1($M$=3) & 60 & 2.01(0.02)e-2 & 2.01(0.02)e-2$^{=}$ & 2.01(0.02)e-2$^{=}$ & \textbf{2.01(0.02)e-2$^{=}$} \\ 
+DTLZ4($M$=3) & 60 & 5.45(48.68)e-2 & 5.47(48.66)e-2$^{=}$ & 5.47(48.68)e-2$^{=}$ & \textbf{5.44(48.68)e-2$^{=}$} \\ 
+DTLZ7($M$=3) & 60 & 6.01(0.27)e-2 & 6.01(0.21)e-2$^{=}$ & \textbf{6.00(0.15)e-2$^{=}$} & 6.01(0.17)e-2$^{=}$ \\ 
+WFG2($M$=3) & 60 & 1.75(0.06)e-1 & 1.74(0.09)e-1$^{=}$ & 1.72(0.08)e-1$^{-}$ & \textbf{1.70(0.06)e-1$^{-}$} \\ 
+MaF1($M$=3) & 60 & 4.13(0.04)e-2 & 4.13(0.05)e-2$^{=}$ & \textbf{4.12(0.05)e-2$^{=}$} & 4.13(0.06)e-2$^{=}$ \\ 
+MaF5($M$=3) & 60 & \textbf{2.45(12.49)e-1} & 2.46(15.14)e-1$^{=}$ & 2.46(12.49)e-1$^{=}$ & 2.45(12.49)e-1$^{=}$ \\ 
 \midrule
-$+/=/-$ & --- & --- & 0/5/0 & 1/4/0 & 0/5/0 \\ 
+$+/=/-$ & --- & --- & 0/10/0 & 0/9/1 & 1/8/1 \\ 
 \botrule
 \end{tabular}
 \end{table}

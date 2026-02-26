@@ -1,14 +1,13 @@
 %% rebuild_ablation_from_local_data.m
 % Rebuilds ablation outputs from local MAT files with strict filtering.
-% - Accepts only expected filename patterns for the 5 ablation problems.
-% - Restricts to run IDs 1..30.
+% - 4 variants × 10 problems × 60 runs.
 % - Uses common run IDs across all 4 variants per problem for balanced comparison.
 % - Writes CSV/LaTeX outputs to results/ablation/.
 
 clear; clc;
 
 PROJECT_ROOT = '/home/pedro/desenvolvimento/ivfspea2';
-DATA_DIR = fullfile(PROJECT_ROOT, 'data', 'ablation');
+DATA_DIR = fullfile(PROJECT_ROOT, 'src', 'matlab', 'lib', 'PlatEMO', 'Data');
 OUT_DIR = fullfile(PROJECT_ROOT, 'results', 'ablation');
 if ~exist(OUT_DIR, 'dir')
     mkdir(OUT_DIR);
@@ -17,68 +16,69 @@ end
 algos = {'IVFSPEA2', 'IVFSPEA2ABL1C', 'IVFSPEA2ABL4C', 'IVFSPEA2ABLDOM'};
 algo_labels = {'IVF/SPEA2 (top-2c)', 'ABL-1C', 'ABL-4C', 'ABL-DOM'};
 
-problems = {'ZDT1', 'WFG4', 'DTLZ1', 'DTLZ7', 'MaF1'};
-Ms = [2, 2, 3, 3, 3];
-Ds = [30, 11, 7, 22, 12];
+problems = {'ZDT1', 'ZDT6', 'WFG4', 'WFG9', 'DTLZ1', 'DTLZ4', 'DTLZ7', 'WFG2', 'MaF1', 'MaF5'};
+Ms       = [   2,      2,      2,      2,       3,       3,       3,      3,     3,     3  ];
+Ds       = [  30,     10,     11,     11,       7,      12,      22,     12,    12,    12  ];
 
+MAX_RUNS = 60;
 alpha = 0.05;
 
+% Build regex pattern for problems
+prob_pattern = strjoin(problems, '|');
+
 fprintf('Scanning MAT files in %s\n', DATA_DIR);
-all_files = dir(fullfile(DATA_DIR, '**', '*.mat'));
 
 entries = struct('Algorithm', {}, 'Problem', {}, 'M', {}, 'D', {}, 'Run', {}, 'Path', {});
 key_to_idx = containers.Map('KeyType', 'char', 'ValueType', 'double');
 
-for i = 1:numel(all_files)
-    fname = all_files(i).name;
-    fpath = fullfile(all_files(i).folder, fname);
-
-    tok = regexp(fname, '^(IVFSPEA2(?:ABL1C|ABL4C|ABLDOM)?)_(ZDT1|WFG4|DTLZ1|DTLZ7|MaF1)_M(\d+)_D(\d+)_(\d+)\.mat$', 'tokens', 'once');
-    if isempty(tok)
+for ai = 1:numel(algos)
+    algo = algos{ai};
+    algo_dir = fullfile(DATA_DIR, algo);
+    if ~isfolder(algo_dir)
+        fprintf('  WARNING: directory not found: %s\n', algo_dir);
         continue;
     end
 
-    algo = tok{1};
-    prob = tok{2};
-    M = str2double(tok{3});
-    D = str2double(tok{4});
-    run_id = str2double(tok{5});
+    mat_files = dir(fullfile(algo_dir, '*.mat'));
+    for i = 1:numel(mat_files)
+        fname = mat_files(i).name;
+        fpath = fullfile(mat_files(i).folder, fname);
 
-    if ~ismember(algo, algos)
-        continue;
-    end
+        tok = regexp(fname, sprintf('^(%s)_(%s)_M(\\d+)_D(\\d+)_(\\d+)\\.mat$', algo, prob_pattern), 'tokens', 'once');
+        if isempty(tok)
+            continue;
+        end
 
-    pidx = find(strcmp(problems, prob), 1);
-    if isempty(pidx)
-        continue;
-    end
+        prob = tok{2};
+        M = str2double(tok{3});
+        D = str2double(tok{4});
+        run_id = str2double(tok{5});
 
-    if M ~= Ms(pidx) || D ~= Ds(pidx)
-        continue;
-    end
+        pidx = find(strcmp(problems, prob), 1);
+        if isempty(pidx)
+            continue;
+        end
 
-    if run_id < 1 || run_id > 30
-        continue;
-    end
+        if M ~= Ms(pidx) || D ~= Ds(pidx)
+            continue;
+        end
 
-    key = sprintf('%s|%s|%d', algo, prob, run_id);
+        if run_id < 1 || run_id > MAX_RUNS
+            continue;
+        end
 
-    if ~isKey(key_to_idx, key)
-        entries(end+1) = struct( ...
-            'Algorithm', algo, ...
-            'Problem', prob, ...
-            'M', M, ...
-            'D', D, ...
-            'Run', run_id, ...
-            'Path', fpath ...
-        );
-        key_to_idx(key) = numel(entries);
-    else
-        idx_old = key_to_idx(key);
-        old_path = entries(idx_old).Path;
-        canonical_dir = fullfile(DATA_DIR, sprintf('%s_%s_M%d', algo, prob, M));
-        if prefer_new_path(old_path, fpath, canonical_dir)
-            entries(idx_old).Path = fpath;
+        key = sprintf('%s|%s|%d', algo, prob, run_id);
+
+        if ~isKey(key_to_idx, key)
+            entries(end+1) = struct( ...
+                'Algorithm', algo, ...
+                'Problem', prob, ...
+                'M', M, ...
+                'D', D, ...
+                'Run', run_id, ...
+                'Path', fpath ...
+            ); %#ok<AGROW>
+            key_to_idx(key) = numel(entries);
         end
     end
 end
@@ -86,6 +86,8 @@ end
 if isempty(entries)
     error('No valid ablation MAT files found after filtering.');
 end
+
+fprintf('Found %d valid entries.\n', numel(entries));
 
 % Read IGD values
 n = numel(entries);
@@ -205,7 +207,7 @@ for p = 1:numel(problems)
     end
 
     summary_rows(end+1,:) = { ...
-        sprintf('%s(M=%d)', prob, M), numel(common_runs), ...
+        sprintf('%s($M$=%d)', prob, M), numel(common_runs), ...
         fmt{1}, med(1), iqr_val(1), ...
         fmt{2}, med(2), iqr_val(2), ind{2}, pval(2), ...
         fmt{3}, med(3), iqr_val(3), ind{3}, pval(3), ...
@@ -234,8 +236,9 @@ fid = fopen(tex_path, 'w');
 assert(fid ~= -1, 'Could not open ablation_table.tex for writing');
 
 fprintf(fid, '\\begin{table}[t]\n');
-fprintf(fid, '\\caption{Ablation study from local recovered data: median IGD (IQR) over common-run subsets. For each problem, $n$ is the number of run IDs shared by all four variants after strict filename filtering and restriction to runs 1--30. Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon rank-sum, $\\alpha=0.05$). Best median per instance in \\textbf{bold}.}\\label{tab:ablation}\n');
+fprintf(fid, '\\caption{Ablation study: median IGD (IQR) over common-run subsets ($n=60$ per variant). Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon rank-sum, $\\alpha=0.05$). Best median per instance in \\textbf{bold}.}\\label{tab:ablation}\n');
 fprintf(fid, '\\centering\\scriptsize\n');
+fprintf(fid, '\\setlength{\\tabcolsep}{3pt}\n');
 fprintf(fid, '\\begin{tabular}{lrrrrr}\n');
 fprintf(fid, '\\toprule\n');
 fprintf(fid, 'Problem & $n$ & IVF/SPEA2 (top-$2c$) & ABL-1C & ABL-4C & ABL-DOM \\\\ \n');
@@ -275,24 +278,6 @@ fprintf('Wrote %s\n', tex_path);
 fprintf('\nDone. Common-run sizes by problem:\n');
 for i = 1:height(sum_tbl)
     fprintf('  %s: n=%d\n', sum_tbl.Problem{i}, sum_tbl.n_common(i));
-end
-
-
-function tf = prefer_new_path(old_path, new_path, canonical_dir)
-old_norm = strrep(old_path, '\\', '/');
-new_norm = strrep(new_path, '\\', '/');
-can_norm = strrep(canonical_dir, '\\', '/');
-
-old_is_canonical = startsWith(old_norm, can_norm);
-new_is_canonical = startsWith(new_norm, can_norm);
-
-if new_is_canonical && ~old_is_canonical
-    tf = true;
-elseif ~new_is_canonical && old_is_canonical
-    tf = false;
-else
-    tf = false;
-end
 end
 
 
