@@ -262,7 +262,10 @@ def main():
     print("=== GERAÇÃO DE ARQUIVOS CSV POR MÉTRICA ===")
     
     # Caminho base
-    base_path = "/home/pedro/Downloads/Experimentos_Platemo_v2/PlatEMO/Data"
+    base_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        "..", "..", "..", "src", "matlab", "lib", "PlatEMO", "Data"
+    )
     
     # Verificar se o caminho existe
     if not os.path.exists(base_path):

@@ -127,6 +127,14 @@ For the current submission rerun and evidence alignment workflow:
 - `docs/submission_progress_plan.md` — progress planning, workstreams, risks, and execution cadence.
 - `scripts/monitor_submission_progress.sh` — offline progress monitor for isolated submission runs.
 
+## 🗂️ Experiment Tracks (Phase Semantics)
+
+To avoid ambiguity between different "phase" labels used in this repository:
+
+- `docs/IVFSPEA2V2_EXPERIMENT_TRACKS.md` — canonical mapping of tracks and phase names.
+- `docs/IVF_V2_CONSOLIDATION.md` — discovery phases (1/2/3).
+- `docs/IVFSPEA2V2_TUNING_PIPELINE.md` — tuning phases (A/B/C).
+
 ## 🔒 Implementation Source Of Truth
 
 - Canonical algorithm path:

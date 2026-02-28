@@ -47,29 +47,39 @@ run('experiments/validate_ivfspea2_submission_matrix.m');      % Validate result
 
 ## Architecture
 
-### Canonical Implementation Path
-The canonical algorithm lives at:
+### Canonical Implementation Path (v2)
+The **primary** algorithm is IVF/SPEA2 v2:
+```
+src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2-V2/
+```
+Class name: `IVFSPEA2V2`. This version incorporates two validated improvements (see `docs/IVF_V2_CONSOLIDATION.md`):
+- **H1 (Dissimilar Father):** Each mother receives a different father, selected for maximum objective-space distance via top-3 candidates + binary tournament by fitness.
+- **H2 (Collective Criterion):** IVF cycles continue while average population fitness improves, rather than requiring a single offspring to beat the father.
+
+The original v1 is preserved at:
 ```
 src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2/
 ```
-`src/matlab/ivf_spea2/` is a **legacy mirror** — do NOT add it to the MATLAB path for canonical runs, as it will shadow the correct classes. Verify path precedence with `which IVFSPEA2 -all` inside MATLAB; the canonical path must appear first.
+Class name: `IVFSPEA2`. Use v1 only for baseline comparisons or reproducing the original submission results.
 
-### Algorithm Components (MATLAB)
-- **IVFSPEA2.m** — Main PlatEMO ALGORITHM subclass. Runs the IVF phase then standard SPEA2 GA operators each generation.
-- **IVF.m** — IVF operator: collection phase (selects mothers/father), EAR/EARN mutation, SBX crossover.
+`src/matlab/ivf_spea2/` is a **legacy mirror** — do NOT add it to the MATLAB path for canonical runs, as it will shadow the correct classes.
+
+### Algorithm Components (MATLAB) — v2
+- **IVFSPEA2V2.m** — Main PlatEMO ALGORITHM subclass. Runs the IVF v2 phase then standard SPEA2 GA operators each generation.
+- **IVF_V2.m** — IVF v2 operator: dissimilar father selection per mother (H1), collective cycle continuation (H2), SBX crossover (eta_c=20).
 - **CalFitness.m** — SPEA2 fitness: computes strength S(i), raw fitness R(i), and k-NN distance density D(i).
 - **EnvironmentalSelection.m** — Selects archive by fitness < 1 (non-dominated), with distance-based truncation if over capacity.
 
-Ablation variants in sibling directories: `IVFSPEA2-ABL-1C`, `IVFSPEA2-ABL-4C`, `IVFSPEA2-ABL-DOM`.
+Ablation variants in sibling directories: `IVFSPEA2-ABL-1C`, `IVFSPEA2-ABL-4C`, `IVFSPEA2-ABL-DOM`, `IVFSPEA2-P2-COMBINED` (factorial experiment harness).
 
-### Key Algorithm Parameters (defaults for submission)
+### Key Algorithm Parameters (v2 defaults — config C26, tuned via 3-phase pipeline)
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| C | 0.11 | Collection rate |
-| R | 0.10 | IVF trigger ratio |
-| M | 0.5 | Fraction of mothers to mutate |
-| V | 0.5 | Fraction of decision variables to mutate |
-| Cycles | 3 | Max IVF cycles per generation |
+| C | 0.12 | Collection rate |
+| R | 0.225 | IVF trigger ratio |
+| M | 0.3 | Fraction of mothers to mutate (EAR light mode) |
+| V | 0.1 | Fraction of decision variables to mutate |
+| Cycles | 2 | Max IVF cycles per generation |
 
 ### Data Pipeline
 ```
@@ -83,10 +93,27 @@ Paper build       → paper/build/       (gitignored PDF)
 ### Python Analysis (`src/python/analysis/`)
 Scripts consume `data/processed/` CSVs and produce `results/`. Key scripts: `compute_iqr_tables.py`, `gen_graph.py`, `plot_sensitivity.py`, `analyze_engineering.py`, `script.py` (main runner). Uses `pymatreader` to load `.mat` files directly where needed.
 
+### Metrics for new experiments
+
+- All new experimental scripts (MATLAB or Python) must, at minimum, compute and persist both **IGD** and **HV** for every configuration/problem they evaluate.
+- Additional metrics are welcome, but IGD and HV are mandatory baselines and must not be dropped.
+
 ### Submission Protocol
-The frozen submission run is documented in `docs/submission_rerun_protocol.md`. Key invariants:
+The frozen submission run is documented in `docs/submission_rerun_protocol.md`. Two submission tracks exist:
+
+**v1 (IVFSPEA2) — original baseline:**
 - Run IDs: **2001–2100** (isolated from historical runs)
 - Tag: `SUB20260218`
-- 52 benchmark configurations (51 synthetic ZDT/DTLZ/WFG/MaF + RWMOP9 engineering) × 100 runs each
+- 52 benchmark configurations × 100 runs each
+- Parameters: C=0.11, R=0.10, M=0, V=0, Cycles=3
+
+**v2 (IVFSPEA2V2) — current primary (config C26):**
+- Run IDs: **3001–3060**
+- Tag: `SUB20260228_V2`
+- 52 benchmark configurations × 60 runs each
+- Parameters: C=0.12, R=0.225, M=0.3, V=0.1, Cycles=2
+- Script: `experiments/run_ivfspea2v2_submission.m`
+
+Common:
 - RWMOP9 requires special processing via `experiments/process_rwmop9.m` (empirical Pareto front for IGD)
 - Progress monitoring: `scripts/monitor_submission_progress.sh`

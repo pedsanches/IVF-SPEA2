@@ -34,7 +34,7 @@ OUTPUT_DIR = os.path.join(PROJECT_ROOT, "results", "engineering")
 ALPHA = 0.05
 
 ALGORITHMS = [
-    ("IVFSPEA2", "IVF/SPEA2"),
+    ("IVFSPEA2V2", "IVF/SPEA2"),
     ("SPEA2", "SPEA2"),
     ("MFOSPEA2", "MFO-SPEA2"),
     ("SPEA2SDE", "SPEA2+SDE"),
@@ -145,7 +145,7 @@ def generate_engineering_table(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     algo_display = {a[0]: a[1] for a in ALGORITHMS}
 
     # Get baseline data
-    base_data = df[df["Algorithm"] == "IVFSPEA2"]["IGD"].values
+    base_data = df[df["Algorithm"] == "IVFSPEA2V2"]["IGD"].values
 
     row = {"Problem": "RWMOP9"}
     best_median = np.inf
@@ -169,7 +169,7 @@ def generate_engineering_table(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
             best_median = med
             best_algo = algo_key
 
-        if algo_key != "IVFSPEA2" and len(base_data) > 0:
+        if algo_key != "IVFSPEA2V2" and len(base_data) > 0:
             row[f"{algo_key}_indicator"] = wilcoxon_test(base_data, algo_data)
         else:
             row[f"{algo_key}_indicator"] = ""
