@@ -45,7 +45,7 @@ OUTPUT_DIR = os.path.join(PROJECT_ROOT, "results", "tables")
 
 # Algorithm ordering and display names
 ALGORITHMS_CORE = [
-    "IVFSPEA2V2",
+    "IVFSPEA2",
     "SPEA2",
     "MFOSPEA2",
     "SPEA2SDE",
@@ -56,7 +56,7 @@ ALGORITHMS_CORE = [
 ALGORITHMS_NEW = ["AGEMOEAII", "ARMOEA"]
 
 ALGO_DISPLAY = {
-    "IVFSPEA2V2": "IVF/SPEA2",
+    "IVFSPEA2": "IVF/SPEA2",
     "SPEA2": "SPEA2",
     "MFOSPEA2": "MFO-SPEA2",
     "SPEA2SDE": "SPEA2+SDE",
@@ -229,7 +229,7 @@ def compute_per_instance_table(
 
         # Get IVF/SPEA2 data for comparison
         ivf_data = (
-            prob_data[prob_data["Algoritmo"] == "IVFSPEA2V2"]["IGD"].dropna().values
+            prob_data[prob_data["Algoritmo"] == "IVFSPEA2"]["IGD"].dropna().values
         )
 
         for algo in algorithms:
@@ -246,7 +246,7 @@ def compute_per_instance_table(
                 row[f"{algo}_formatted"] = format_sci_compact(median_val, iqr_val)
 
                 # Wilcoxon test vs IVF/SPEA2
-                if algo != "IVFSPEA2V2" and len(ivf_data) > 0:
+                if algo != "IVFSPEA2" and len(ivf_data) > 0:
                     # Test: is IVF better than algo?
                     indicator = wilcoxon_test(ivf_data, algo_data)
                     row[f"{algo}_indicator"] = indicator
@@ -364,7 +364,7 @@ def generate_latex_table(
     lines.append(r"\midrule")
     summary_parts = [r"\multicolumn{2}{l}{$+/\approx/-$}"]
     for algo in algorithms:
-        if algo == "IVFSPEA2V2":
+        if algo == "IVFSPEA2":
             summary_parts.append("---")
         else:
             indicators = table_df[f"{algo}_indicator"].tolist()
@@ -383,7 +383,7 @@ def compute_summary_table(table_df: pd.DataFrame, algorithms: list) -> dict:
     """Compute aggregate wins/ties/losses summary."""
     summary = {}
     for algo in algorithms:
-        if algo == "IVFSPEA2V2":
+        if algo == "IVFSPEA2":
             continue
         indicators = table_df[f"{algo}_indicator"].tolist()
         summary[algo] = {

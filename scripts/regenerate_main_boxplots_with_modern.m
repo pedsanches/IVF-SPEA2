@@ -28,7 +28,7 @@ end
 T = readtable(IN_CSV, 'TextType', 'string');
 T = T(~startsWith(T.Problema, "RWMOP"), :);
 
-alg_order = ["IVFSPEA2V2", "SPEA2", "MFOSPEA2", "SPEA2SDE", "NSGAII", "NSGAIII", "MOEAD", "AGEMOEAII", "ARMOEA"];
+alg_order = ["IVFSPEA2", "SPEA2", "MFOSPEA2", "SPEA2SDE", "NSGAII", "NSGAIII", "MOEAD", "AGEMOEAII", "ARMOEA"];
 alg_labels = {'IVF/SPEA2', 'SPEA2', 'MFO-SPEA2', 'SPEA2+SDE', 'NSGA-II', 'NSGA-III', 'MOEA/D', 'AGE-II', 'AR-MOEA'};
 
 for mtag = ["M2", "M3"]

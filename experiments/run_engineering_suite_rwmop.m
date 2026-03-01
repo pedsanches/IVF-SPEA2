@@ -59,9 +59,10 @@ switch stage
     case 'MAIN'
         num_runs_default = 60;
         output_subdir = 'engineering_suite';
-        % Final high-quality suite (in addition to existing RWMOP9)
+        % Final high-quality suite
         % Selected via SCREEN phase (feasibility + discriminative behavior)
         problems = {
+            'RWMOP9',  2;
             'RWMOP21', 2;
             'RWMOP8',  3;
         };
@@ -92,20 +93,22 @@ fprintf('Log: %s\n\n', log_file);
 addpath(genpath(platemo_dir));
 
 %% Algorithms
-C_val = 0.11;  R_val = 0.10;  M_val = 0;  V_val = 0;
-Cycles_val = 3;  S_val = 1;  N_Offspring_val = 1;
+% IVF C26 configuration (canonical label remains IVFSPEA2)
+C_val = 0.12;  R_val = 0.225;  M_val = 0.3;  V_val = 0.1;
+Cycles_val = 2;  S_val = 1;  N_Offspring_val = 1;
 EARN_val = 0;  N_Obj_Limit_val = 0;
 
 algorithms = {
-    'IVFSPEA2',  {@IVFSPEA2, C_val, R_val, M_val, V_val, Cycles_val, S_val, N_Offspring_val, EARN_val, N_Obj_Limit_val};
-    'SPEA2',     @SPEA2;
-    'SPEA2SDE',  @SPEA2SDE;
-    'MFOSPEA2',  @MFOSPEA2;
-    'NSGAII',    @NSGAII;
-    'NSGAIII',   @NSGAIII;
-    'MOEAD',     @MOEAD;
-    'AGEMOEAII', @AGEMOEAII;
-    'ARMOEA',    @ARMOEA;
+    % Columns: {canonical_name, algorithm_spec, source_name_in_platemo_data}
+    'IVFSPEA2',  {@IVFSPEA2V2, C_val, R_val, M_val, V_val, Cycles_val, S_val, N_Offspring_val, EARN_val, N_Obj_Limit_val}, 'IVFSPEA2V2';
+    'SPEA2',     @SPEA2,     'SPEA2';
+    'SPEA2SDE',  @SPEA2SDE,  'SPEA2SDE';
+    'MFOSPEA2',  @MFOSPEA2,  'MFOSPEA2';
+    'NSGAII',    @NSGAII,    'NSGAII';
+    'NSGAIII',   @NSGAIII,   'NSGAIII';
+    'MOEAD',     @MOEAD,     'MOEAD';
+    'AGEMOEAII', @AGEMOEAII, 'AGEMOEAII';
+    'ARMOEA',    @ARMOEA,    'ARMOEA';
 };
 
 switch group
@@ -159,10 +162,13 @@ for pi = 1:size(problems,1)
     for ai = 1:size(algorithms,1)
         algo_name = algorithms{ai,1};
         algo_spec = algorithms{ai,2};
+        source_algo_name = algorithms{ai,3};
 
         config_name = sprintf('%s_%s_M%d', algo_name, problem_name, M_obj);
         result_folder = fullfile(output_base, config_name);
         if ~isfolder(result_folder), mkdir(result_folder); end
+
+        local_alias_result_files(result_folder, source_algo_name, algo_name, problem_name, M_obj);
 
         found_runs = local_list_runs(result_folder, algo_name, problem_name, M_obj);
         runs_needed = setdiff(run_ids, found_runs);
@@ -203,8 +209,8 @@ for pi = 1:size(problems,1)
             end
         end
 
-        default_folder = fullfile(platemo_data, algo_name);
-        local_move_problem_files(default_folder, result_folder, algo_name, problem_name, M_obj);
+        default_folder = fullfile(platemo_data, source_algo_name);
+        local_move_problem_files(default_folder, result_folder, source_algo_name, algo_name, problem_name, M_obj);
 
         found_runs = local_list_runs(result_folder, algo_name, problem_name, M_obj);
         n_found = numel(intersect(found_runs, run_ids));
@@ -268,7 +274,7 @@ end
 runs = unique(runs);
 end
 
-function local_move_problem_files(default_folder, result_folder, algo_name, problem_name, M_obj)
+function local_move_problem_files(default_folder, result_folder, source_algo_name, target_algo_name, problem_name, M_obj)
 if ~isfolder(default_folder)
     return;
 end
@@ -278,17 +284,62 @@ if isempty(files)
     files = dir(fullfile(default_folder, '**', '*.mat'));
 end
 
-prefix = sprintf('%s_%s_M%d_', algo_name, problem_name, M_obj);
+source_prefix = sprintf('%s_%s_M%d_', source_algo_name, problem_name, M_obj);
+target_prefix = sprintf('%s_%s_M%d_', target_algo_name, problem_name, M_obj);
+
 for i = 1:numel(files)
-    if ~startsWith(files(i).name, prefix)
+    if ~startsWith(files(i).name, source_prefix)
         continue;
     end
 
     src = fullfile(files(i).folder, files(i).name);
-    dst = fullfile(result_folder, files(i).name);
+    suffix = files(i).name((numel(source_prefix) + 1):end);
+    dst_name = [target_prefix, suffix];
+    dst = fullfile(result_folder, dst_name);
+
     if isfile(dst)
+        if isfile(src)
+            delete(src);
+        end
         continue;
     end
-    movefile(src, result_folder);
+    movefile(src, dst);
+end
+end
+
+function local_alias_result_files(result_folder, source_algo_name, target_algo_name, problem_name, M_obj)
+if strcmp(source_algo_name, target_algo_name)
+    return;
+end
+
+if ~isfolder(result_folder)
+    return;
+end
+
+files = dir(fullfile(result_folder, '*.mat'));
+if isempty(files)
+    return;
+end
+
+source_prefix = sprintf('%s_%s_M%d_', source_algo_name, problem_name, M_obj);
+target_prefix = sprintf('%s_%s_M%d_', target_algo_name, problem_name, M_obj);
+
+for i = 1:numel(files)
+    if ~startsWith(files(i).name, source_prefix)
+        continue;
+    end
+
+    src = fullfile(files(i).folder, files(i).name);
+    suffix = files(i).name((numel(source_prefix) + 1):end);
+    dst_name = [target_prefix, suffix];
+    dst = fullfile(files(i).folder, dst_name);
+
+    if isfile(dst)
+        if isfile(src)
+            delete(src);
+        end
+        continue;
+    end
+    movefile(src, dst);
 end
 end

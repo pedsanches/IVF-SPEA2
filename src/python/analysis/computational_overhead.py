@@ -36,7 +36,7 @@ def compute_overhead_table(df: pd.DataFrame) -> pd.DataFrame:
     Returns a table with per-problem, per-M statistics.
     """
     # Filter to IVFSPEA2 and SPEA2 only
-    ivf = df[df["Algoritmo"] == "IVFSPEA2V2"].copy()
+    ivf = df[df["Algoritmo"] == "IVFSPEA2"].copy()
     spea2 = df[df["Algoritmo"] == "SPEA2"].copy()
 
     # Group by Problem, M, D and compute statistics
@@ -129,7 +129,7 @@ def compute_overhead_table(df: pd.DataFrame) -> pd.DataFrame:
 def compute_aggregate_summary(df: pd.DataFrame, overhead_df: pd.DataFrame) -> dict:
     """Compute aggregate overhead statistics across all problems."""
     # Overall ratio
-    ivf_total = df[df["Algoritmo"] == "IVFSPEA2V2"]["runtime"]
+    ivf_total = df[df["Algoritmo"] == "IVFSPEA2"]["runtime"]
     spea2_total = df[df["Algoritmo"] == "SPEA2"]["runtime"]
 
     summary = {

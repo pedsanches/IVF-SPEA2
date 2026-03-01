@@ -11,6 +11,7 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.colors as mcolors
@@ -23,7 +24,7 @@ DATA_PATH = os.path.join(
 PAPER_FIG_DIR = os.path.join(PROJECT_ROOT, "paper", "figures")
 RESULTS_FIG_DIR = os.path.join(PROJECT_ROOT, "results", "figures")
 
-ALGO_IVF = "IVFSPEA2V2"
+ALGO_IVF = "IVFSPEA2"
 ALGO_BASE = "SPEA2"
 
 # Suite ordering
@@ -61,6 +62,7 @@ def problem_sort_key(problem_name):
     suite = suite_of(problem_name)
     suite_rank = SUITE_ORDER.get(suite, 99)
     import re
+
     num = re.search(r"\d+", problem_name)
     num_val = int(num.group()) if num else 0
     return (suite_rank, num_val)
@@ -82,12 +84,16 @@ def main():
         suites = []
 
         for prob in problems:
-            ivf = dm[(dm["Algoritmo"] == ALGO_IVF) & (dm["Problema"] == prob)][
-                "IGD"
-            ].dropna().values
-            base = dm[(dm["Algoritmo"] == ALGO_BASE) & (dm["Problema"] == prob)][
-                "IGD"
-            ].dropna().values
+            ivf = (
+                dm[(dm["Algoritmo"] == ALGO_IVF) & (dm["Problema"] == prob)]["IGD"]
+                .dropna()
+                .values
+            )
+            base = (
+                dm[(dm["Algoritmo"] == ALGO_BASE) & (dm["Problema"] == prob)]["IGD"]
+                .dropna()
+                .values
+            )
 
             if len(ivf) == 0 or len(base) == 0:
                 continue
@@ -106,13 +112,21 @@ def main():
             magnitude = (
                 "large"
                 if val > 0.71 or val < 0.29
-                else "medium" if val > 0.64 or val < 0.36 else "small" if val > 0.56 or val < 0.44 else "negligible"
+                else "medium"
+                if val > 0.64 or val < 0.36
+                else "small"
+                if val > 0.56 or val < 0.44
+                else "negligible"
             )
-            direction = "IVF better" if val > 0.5 else "SPEA2 better" if val < 0.5 else "equal"
+            direction = (
+                "IVF better" if val > 0.5 else "SPEA2 better" if val < 0.5 else "equal"
+            )
             print(f"  {lbl:12s}: A12={val:.4f} ({magnitude}, {direction})")
 
     # --- Combined figure (M2 top, M3 bottom) like the original ---
-    fig, axes = plt.subplots(2, 1, figsize=(10, 7), gridspec_kw={"height_ratios": [1.2, 1]})
+    fig, axes = plt.subplots(
+        2, 1, figsize=(10, 7), gridspec_kw={"height_ratios": [1.2, 1]}
+    )
 
     for ax_idx, m_val in enumerate(["M2", "M3"]):
         ax = axes[ax_idx]
@@ -124,12 +138,16 @@ def main():
         suites_list = []
 
         for prob in problems:
-            ivf = dm[(dm["Algoritmo"] == ALGO_IVF) & (dm["Problema"] == prob)][
-                "IGD"
-            ].dropna().values
-            base = dm[(dm["Algoritmo"] == ALGO_BASE) & (dm["Problema"] == prob)][
-                "IGD"
-            ].dropna().values
+            ivf = (
+                dm[(dm["Algoritmo"] == ALGO_IVF) & (dm["Problema"] == prob)]["IGD"]
+                .dropna()
+                .values
+            )
+            base = (
+                dm[(dm["Algoritmo"] == ALGO_BASE) & (dm["Problema"] == prob)]["IGD"]
+                .dropna()
+                .values
+            )
 
             if len(ivf) == 0 or len(base) == 0:
                 continue
@@ -157,8 +175,16 @@ def main():
         for j in range(len(a12_vals)):
             val = a12_vals[j]
             text_color = "white" if val > 0.80 or val < 0.20 else "black"
-            ax.text(j, 0, f"{val:.2f}", ha="center", va="center",
-                    fontsize=7, color=text_color, fontweight="bold")
+            ax.text(
+                j,
+                0,
+                f"{val:.2f}",
+                ha="center",
+                va="center",
+                fontsize=7,
+                color=text_color,
+                fontweight="bold",
+            )
 
         # Axis labels
         ax.set_xticks(range(len(labels)))
@@ -180,14 +206,21 @@ def main():
 
     # Colorbar
     cbar_ax = fig.add_axes([0.92, 0.15, 0.02, 0.7])
-    cbar = fig.colorbar(
-        plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cbar_ax
-    )
+    cbar = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cbar_ax)
     cbar.set_label("$A_{12}$ (> 0.5 = IVF/SPEA2 better)", fontsize=9)
     cbar.set_ticks([0.0, 0.29, 0.36, 0.44, 0.5, 0.56, 0.64, 0.71, 1.0])
     cbar.set_ticklabels(
-        ["0.0", "0.29\nlarge−", "0.36\nmed−", "0.44\nsmall−", "0.50\nequal",
-         "0.56\nsmall+", "0.64\nmed+", "0.71\nlarge+", "1.0"]
+        [
+            "0.0",
+            "0.29\nlarge−",
+            "0.36\nmed−",
+            "0.44\nsmall−",
+            "0.50\nequal",
+            "0.56\nsmall+",
+            "0.64\nmed+",
+            "0.71\nlarge+",
+            "1.0",
+        ]
     )
     cbar.ax.tick_params(labelsize=6)
 

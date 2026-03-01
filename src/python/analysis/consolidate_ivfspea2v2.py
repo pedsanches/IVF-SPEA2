@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Consolidate IVFSPEA2V2 submission .mat files into the master CSV.
+Consolidate IVFSPEA2 submission .mat files into the master CSV.
 
-Reads .mat files from PlatEMO Data/IVFSPEA2V2/, extracts metrics (IGD, HV,
+Reads .mat files from PlatEMO Data/IVFSPEA2/, extracts metrics (IGD, HV,
 runtime, etc.), and merges them into data/processed/todas_metricas_consolidado.csv.
 
-If IVFSPEA2V2 rows already exist in the CSV, they are replaced.
+If IVFSPEA2 rows already exist in the CSV, they are replaced.
 
 Usage:
     python src/python/analysis/consolidate_ivfspea2v2.py
@@ -20,7 +20,7 @@ import pymatreader
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..", ".."))
 MAT_DIR = os.path.join(
-    PROJECT_ROOT, "src", "matlab", "lib", "PlatEMO", "Data", "IVFSPEA2V2"
+    PROJECT_ROOT, "src", "matlab", "lib", "PlatEMO", "Data", "IVFSPEA2"
 )
 CSV_PATH = os.path.join(
     PROJECT_ROOT, "data", "processed", "todas_metricas_consolidado.csv"
@@ -38,7 +38,7 @@ def detect_group(problem_name: str) -> str:
 
 
 def parse_filename(filename: str) -> dict | None:
-    """Parse IVFSPEA2V2_PROBLEM_M#_D#_RUN.mat into components."""
+    """Parse IVFSPEA2_PROBLEM_M#_D#_RUN.mat into components."""
     parts = filename.replace(".mat", "").split("_")
     if len(parts) < 5:
         print(f"  Skipping unrecognized format: {filename}")
@@ -83,7 +83,7 @@ def extract_metrics(filepath: str) -> dict:
 
 
 def main():
-    print("=== Consolidating IVFSPEA2V2 .mat files ===")
+    print("=== Consolidating IVFSPEA2 .mat files ===")
 
     if not os.path.isdir(MAT_DIR):
         print(f"ERROR: Directory not found: {MAT_DIR}")
@@ -110,19 +110,21 @@ def main():
         rows.append(info)
 
     df_v2 = pd.DataFrame(rows)
-    print(f"Extracted {len(df_v2)} rows from IVFSPEA2V2 .mat files")
-    print(f"Metrics found: {[c for c in df_v2.columns if c not in ['Algoritmo', 'Problema', 'Grupo', 'M', 'D', 'Run', 'arquivo_original']]}")
+    print(f"Extracted {len(df_v2)} rows from IVFSPEA2 .mat files")
+    print(
+        f"Metrics found: {[c for c in df_v2.columns if c not in ['Algoritmo', 'Problema', 'Grupo', 'M', 'D', 'Run', 'arquivo_original']]}"
+    )
 
     # Load existing CSV
     if os.path.isfile(CSV_PATH):
         df_existing = pd.read_csv(CSV_PATH)
         print(f"Existing CSV: {len(df_existing)} rows")
 
-        # Remove old IVFSPEA2V2 rows if any
-        n_old = (df_existing["Algoritmo"] == "IVFSPEA2V2").sum()
+        # Remove old IVFSPEA2 rows if any
+        n_old = (df_existing["Algoritmo"] == "IVFSPEA2").sum()
         if n_old > 0:
-            print(f"  Removing {n_old} existing IVFSPEA2V2 rows")
-            df_existing = df_existing[df_existing["Algoritmo"] != "IVFSPEA2V2"]
+            print(f"  Removing {n_old} existing IVFSPEA2 rows")
+            df_existing = df_existing[df_existing["Algoritmo"] != "IVFSPEA2"]
 
         # Ensure column alignment
         for col in df_existing.columns:

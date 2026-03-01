@@ -22,7 +22,7 @@ end
 ALPHA = 0.05;
 
 % Keep IVF/SPEA2 in the rightmost column (reviewer request)
-alg_order = ["MFOSPEA2", "SPEA2SDE", "NSGAII", "NSGAIII", "MOEAD", "AGEMOEAII", "ARMOEA", "SPEA2", "IVFSPEA2V2"];
+alg_order = ["MFOSPEA2", "SPEA2SDE", "NSGAII", "NSGAIII", "MOEAD", "AGEMOEAII", "ARMOEA", "SPEA2", "IVFSPEA2"];
 alg_header = {'MFO-SPEA2', 'SPEA2+SDE', 'NSGA-II', 'NSGA-III', 'MOEA/D', 'AGE-MOEA-II', 'AR-MOEA', 'SPEA2', 'IVF/SPEA2'};
 
 T = readtable(IN_CSV, 'TextType', 'string');
@@ -93,7 +93,7 @@ for mtag = ["M2", "M3"]
             best_mask = abs(meds - mmin) <= tol;
         end
 
-        ivf_vals = vals_by_alg{alg_order == "IVFSPEA2V2"};
+        ivf_vals = vals_by_alg{alg_order == "IVFSPEA2"};
 
         cells = strings(1, numel(alg_order));
         for ai = 1:numel(alg_order)
@@ -111,7 +111,7 @@ for mtag = ["M2", "M3"]
             end
 
             ind = "";
-            if a == "IVFSPEA2V2"
+            if a == "IVFSPEA2"
                 ind = "";
             else
                 ind = wilcoxon_sign_igd(ivf_vals, v, ALPHA);

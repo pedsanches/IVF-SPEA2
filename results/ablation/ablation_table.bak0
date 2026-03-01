@@ -1,0 +1,24 @@
+\begin{table}[t]
+\caption{Legacy AR ablation study: median IGD (IQR) over common-run subsets ($n=60$ per variant). Symbols: $+$ = top-$2c$ significantly better, $-$ = significantly worse, $=$ = no significant difference (Wilcoxon rank-sum, $\alpha=0.05$). Best median per instance in \textbf{bold}.}\label{tab:ablation}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+Problem & $n$ & \multicolumn{2}{c}{IVF/SPEA2 (top-$2c$)} & \multicolumn{2}{c}{ABL-1C} & \multicolumn{2}{c}{ABL-4C} & \multicolumn{2}{c}{ABL-DOM} \\ 
+ & & Med & IQR & Med & IQR & Med & IQR & Med & IQR \\
+\midrule
+ZDT1($M$=2)  &  60  & 3.92e-3 & (0.09)e-3 & 3.91e-3$^{=}$ & (0.09)e-3 & 3.91e-3$^{=}$ & (0.09)e-3 & \textbf{3.91e-3$^{=}$} & \textbf{(0.09)e-3} \\
+ZDT6($M$=2)  &  60  & 3.07e-3 & (0.03)e-3 & 3.08e-3$^{=}$ & (0.03)e-3 & \textbf{3.07e-3$^{=}$} & \textbf{(0.02)e-3} & 3.07e-3$^{=}$ & (0.03)e-3 \\
+WFG4($M$=2)  &  60  & 1.27e-2 & (0.02)e-2 & 1.28e-2$^{=}$ & (0.03)e-2 & \textbf{1.27e-2$^{=}$} & \textbf{(0.02)e-2} & 1.28e-2$^{+}$ & (0.03)e-2 \\
+WFG9($M$=2)  &  60  & 1.60e-2 & (0.23)e-2 & 1.60e-2$^{=}$ & (0.23)e-2 & 1.58e-2$^{=}$ & (0.23)e-2 & \textbf{1.55e-2$^{=}$} & \textbf{(0.18)e-2} \\
+DTLZ1($M$=3)  &  60  & 2.01e-2 & (0.02)e-2 & 2.01e-2$^{=}$ & (0.02)e-2 & 2.01e-2$^{=}$ & (0.02)e-2 & \textbf{2.01e-2$^{=}$} & \textbf{(0.02)e-2} \\
+DTLZ4($M$=3)  &  60  & 5.45e-2 & (48.68)e-2 & 5.47e-2$^{=}$ & (48.66)e-2 & 5.47e-2$^{=}$ & (48.68)e-2 & \textbf{5.44e-2$^{=}$} & \textbf{(48.68)e-2} \\
+DTLZ7($M$=3)  &  60  & 6.01e-2 & (0.27)e-2 & 6.01e-2$^{=}$ & (0.21)e-2 & \textbf{6.00e-2$^{=}$} & \textbf{(0.15)e-2} & 6.01e-2$^{=}$ & (0.17)e-2 \\
+WFG2($M$=3)  &  60  & 1.75e-1 & (0.06)e-1 & 1.74e-1$^{=}$ & (0.09)e-1 & 1.72e-1$^{-}$ & (0.08)e-1 & \textbf{1.70e-1$^{-}$} & \textbf{(0.06)e-1} \\
+MaF1($M$=3)  &  60  & 4.13e-2 & (0.04)e-2 & 4.13e-2$^{=}$ & (0.05)e-2 & \textbf{4.12e-2$^{=}$} & \textbf{(0.05)e-2} & 4.13e-2$^{=}$ & (0.06)e-2 \\
+MaF5($M$=3)  &  60  & \textbf{2.45e-1} & \textbf{(12.49)e-1} & 2.46e-1$^{=}$ & (15.14)e-1 & 2.46e-1$^{=}$ & (12.49)e-1 & 2.45e-1$^{=}$ & (12.49)e-1 \\
+\midrule
+$+/=/-$ & --- & \multicolumn{2}{c}{---} & \multicolumn{2}{c}{0/10/0} & \multicolumn{2}{c}{0/9/1} & \multicolumn{2}{c}{1/8/1} \\
+\botrule
+\end{tabular}
+\end{table}
