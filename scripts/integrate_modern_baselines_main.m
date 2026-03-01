@@ -180,23 +180,39 @@ fprintf('Wrote coverage report: %s\n', fullfile(OUT_DIR, 'modern_baselines_cover
 
 % Unified pairwise: IVF/SPEA2 vs all baselines (from IVF/SPEA2 perspective).
 all_baselines = {'SPEA2','MFOSPEA2','SPEA2SDE','NSGAII','NSGAIII','MOEAD','AGEMOEAII','ARMOEA'};
-Tivf_raw = pairwise_vs_reference(Tmerged, 'IVFSPEA2', all_baselines, ALPHA);
-% Swap Wins/Losses: function returns from the compared algorithm's perspective,
-% we need IVF/SPEA2's perspective (+ = IVF better).
-Tivf = Tivf_raw;
-tmp = Tivf.Wins;
-Tivf.Wins = Tivf.Losses;
-Tivf.Losses = tmp;
-writetable(Tivf, fullfile(OUT_DIR, 'pairwise_ivf_vs_all.csv'));
-fprintf('Wrote unified pairwise summary: %s\n', fullfile(OUT_DIR, 'pairwise_ivf_vs_all.csv'));
 
-% Legacy: also keep vs-SPEA2 for cross-check.
+% --- IGD pairwise (lower is better) ---
+Tivf_igd_raw = pairwise_vs_reference_metric(Tmerged, 'IVFSPEA2', all_baselines, ALPHA, 'IGD', false);
+Tivf_igd = Tivf_igd_raw;
+tmp = Tivf_igd.Wins;
+Tivf_igd.Wins = Tivf_igd.Losses;
+Tivf_igd.Losses = tmp;
+writetable(Tivf_igd, fullfile(OUT_DIR, 'pairwise_ivf_vs_all.csv'));
+fprintf('Wrote IGD pairwise summary: %s\n', fullfile(OUT_DIR, 'pairwise_ivf_vs_all.csv'));
+
+% --- HV pairwise (higher is better) ---
+Tivf_hv_raw = pairwise_vs_reference_metric(Tmerged, 'IVFSPEA2', all_baselines, ALPHA, 'HV', true);
+Tivf_hv = Tivf_hv_raw;
+tmp = Tivf_hv.Wins;
+Tivf_hv.Wins = Tivf_hv.Losses;
+Tivf_hv.Losses = tmp;
+writetable(Tivf_hv, fullfile(OUT_DIR, 'pairwise_ivf_vs_all_hv.csv'));
+fprintf('Wrote HV pairwise summary: %s\n', fullfile(OUT_DIR, 'pairwise_ivf_vs_all_hv.csv'));
+
+% Legacy: also keep vs-SPEA2 for cross-check (IGD).
 compare_algos = {'IVFSPEA2','MFOSPEA2','SPEA2SDE','NSGAII','NSGAIII','MOEAD','AGEMOEAII','ARMOEA'};
-Tpair = pairwise_vs_reference(Tmerged, 'SPEA2', compare_algos, ALPHA);
+Tpair = pairwise_vs_reference_metric(Tmerged, 'SPEA2', compare_algos, ALPHA, 'IGD', false);
 writetable(Tpair, fullfile(OUT_DIR, 'pairwise_vs_spea2_with_modern.csv'));
 
+% Also vs-SPEA2 for HV.
+Tpair_hv = pairwise_vs_reference_metric(Tmerged, 'SPEA2', compare_algos, ALPHA, 'HV', true);
+writetable(Tpair_hv, fullfile(OUT_DIR, 'pairwise_vs_spea2_with_modern_hv.csv'));
+
 fprintf('\nDone. Key pairwise counts (IVF/SPEA2 vs all):\n');
-disp(Tivf);
+fprintf('\n--- IGD (lower is better) ---\n');
+disp(Tivf_igd);
+fprintf('\n--- HV (higher is better) ---\n');
+disp(Tivf_hv);
 
 
 function g = infer_group(problem)
@@ -279,7 +295,10 @@ end
 end
 
 
-function Tsummary = pairwise_vs_reference(T, ref_algo, algos, alpha)
+function Tsummary = pairwise_vs_reference_metric(T, ref_algo, algos, alpha, metric_name, higher_is_better)
+% Generic pairwise comparison for any metric column.
+%   metric_name     : column name in T (e.g. 'IGD', 'HV')
+%   higher_is_better: logical — true for HV, false for IGD
 rows = {};
 for mtag = ["M2", "M3"]
     for ai = 1:numel(algos)
@@ -294,9 +313,9 @@ for mtag = ["M2", "M3"]
 
         for pi = 1:numel(probs)
             p = probs(pi);
-            x_alg = T.IGD(T.M == mtag & T.Problema == p & T.Algoritmo == algo);
-            x_ref = T.IGD(T.M == mtag & T.Problema == p & T.Algoritmo == ref_algo);
-            sgn = wilcoxon_sign_igd(x_alg, x_ref, alpha);
+            x_alg = T.(metric_name)(T.M == mtag & T.Problema == p & T.Algoritmo == algo);
+            x_ref = T.(metric_name)(T.M == mtag & T.Problema == p & T.Algoritmo == ref_algo);
+            sgn = wilcoxon_sign_metric(x_alg, x_ref, alpha, higher_is_better);
             if sgn == '+'
                 plus = plus + 1;
             elseif sgn == '-'
@@ -315,8 +334,11 @@ Tsummary = cell2table(rows, 'VariableNames', ...
 end
 
 
-function sgn = wilcoxon_sign_igd(x_a, x_b, alpha)
-% Returns sign from the perspective of the first sample (lower IGD is better):
+function sgn = wilcoxon_sign_metric(x_a, x_b, alpha, higher_is_better)
+% Generic Wilcoxon rank-sum sign test for any metric.
+%   higher_is_better = false  →  lower is better  (IGD)
+%   higher_is_better = true   →  higher is better (HV)
+% Returns sign from the perspective of the first sample:
 % '+' = first sample significantly better; '-' = significantly worse; '=' tie.
 sgn = '=';
 x_a = x_a(~isnan(x_a));
@@ -329,12 +351,20 @@ p = ranksum(x_a, x_b);
 if p < alpha
     m_a = median(x_a);
     m_b = median(x_b);
-    if m_a < m_b
-        sgn = '+';
-    elseif m_a > m_b
-        sgn = '-';
+    if higher_is_better
+        % HV: higher is better
+        if m_a > m_b
+            sgn = '+';
+        elseif m_a < m_b
+            sgn = '-';
+        end
     else
-        sgn = '=';
+        % IGD: lower is better
+        if m_a < m_b
+            sgn = '+';
+        elseif m_a > m_b
+            sgn = '-';
+        end
     end
 end
 end

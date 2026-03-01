@@ -1,0 +1,13 @@
+metric,condition,M,wins,losses,ties,n
+IGD,unadjusted,M2,20,2,6,28
+IGD,unadjusted_OOS,M2,17,1,6,24
+IGD,Holm,M2,18,1,9,28
+IGD,unadjusted,M3,18,1,4,23
+IGD,unadjusted_OOS,M3,14,0,1,15
+IGD,Holm,M3,15,1,7,23
+HV,unadjusted,M2,23,3,2,28
+HV,unadjusted_OOS,M2,20,2,2,24
+HV,Holm,M2,20,3,5,28
+HV,unadjusted,M3,20,1,2,23
+HV,unadjusted_OOS,M3,13,0,2,15
+HV,Holm,M3,19,1,3,23
