@@ -336,3 +336,10 @@ Problemas identificados:
 - Métricas editoriais verificadas: abstract com ~225 palavras; build sem referências/citações indefinidas e sem warnings críticos de float/hyperref.
 - Bloqueadores administrativos remanescentes para submissão real: metadados de autoria/afiliação/e-mails ainda em placeholder e seção de contribuições/autorização precisa refletir os autores reais.
 - Risco operacional remanescente: manuscrito usa `\input{...}` para tabelas externas; antes do upload final, validar política da revista/sistema (ou consolidar em arquivo único, se exigido).
+
+### Sessão 11 — 2026-03-01 (fortalecimento Passo 5: B6+I3 + justificativa n=60)
+- Auditoria narrativa formal do arco Abstract→Intro→Conclusion: todas as 11 claims do abstract rastreadas até evidência factual em Results/Discussion/Conclusion, sem inconsistências numéricas. Partição OOS (51-12=39) e somas W/L/T verificadas.
+- Lacuna científica identificada: n=60 runs não tinha justificativa formal no texto. Corrigida com parágrafo expandido em "Replication and run protocol" (Sec. 4.5): justificativa cita exceder convenção de 30 runs, adequação para Wilcoxon rank-sum, e referência a Eftimov & Korošec (GECCO'25) sobre estimativa adaptativa de run count (82–95% accuracy com ~50% menos runs), com ressalva explícita de que o trabalho citado é single-objective.
+- Threats to Validity (Internal) atualizada com referência cruzada para o protocolo estatístico onde a justificativa reside.
+- Bibliografia expandida com `eftimov2025adaptive` (GECCO'25).
+- Build recompilado com sucesso; sem warnings de referência/citação indefinida. PDF em 31 páginas.

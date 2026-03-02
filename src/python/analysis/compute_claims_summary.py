@@ -3,10 +3,12 @@
 Compute claim-oriented summary statistics for tab:claims_summary.
 =================================================================
 Produces wins/losses/ties for the primary comparison (IVF/SPEA2 vs SPEA2)
-under three conditions per metric:
+under four conditions per metric:
   1. All instances, unadjusted Wilcoxon
   2. Out-of-sample instances only (OOS = outside FULL12), unadjusted
   3. All instances, Holm-Bonferroni corrected
+  4. OOS instances only, Holm-Bonferroni corrected (Holm applied to all
+     instances first, then filtered to OOS)
 
 Metrics: IGD (lower is better), HV (higher is better).
 
@@ -102,17 +104,23 @@ def compute_pairwise(
     rows = []
     for prob in problems:
         prob_data = subset[subset["Problema"] == prob]
-        ivf_vals = prob_data[prob_data["Algoritmo"] == "IVFSPEA2"][metric].dropna().values
-        spea2_vals = prob_data[prob_data["Algoritmo"] == "SPEA2"][metric].dropna().values
+        ivf_vals = (
+            prob_data[prob_data["Algoritmo"] == "IVFSPEA2"][metric].dropna().values
+        )
+        spea2_vals = (
+            prob_data[prob_data["Algoritmo"] == "SPEA2"][metric].dropna().values
+        )
 
         if len(ivf_vals) < 3 or len(spea2_vals) < 3:
-            rows.append({
-                "Problema": prob,
-                "M": m_filter,
-                "p_raw": 1.0,
-                "direction_raw": "=",
-                "is_full12": (prob, m_filter) in FULL12,
-            })
+            rows.append(
+                {
+                    "Problema": prob,
+                    "M": m_filter,
+                    "p_raw": 1.0,
+                    "direction_raw": "=",
+                    "is_full12": (prob, m_filter) in FULL12,
+                }
+            )
             continue
 
         _, p_raw = mannwhitneyu(ivf_vals, spea2_vals, alternative="two-sided")
@@ -135,13 +143,15 @@ def compute_pairwise(
             else:
                 direction = "="
 
-        rows.append({
-            "Problema": prob,
-            "M": m_filter,
-            "p_raw": float(p_raw),
-            "direction_raw": direction,
-            "is_full12": (prob, m_filter) in FULL12,
-        })
+        rows.append(
+            {
+                "Problema": prob,
+                "M": m_filter,
+                "p_raw": float(p_raw),
+                "direction_raw": direction,
+                "is_full12": (prob, m_filter) in FULL12,
+            }
+        )
 
     result = pd.DataFrame(rows)
 
@@ -184,8 +194,10 @@ def main():
     n_before = len(df)
     df = df[~df["Problema"].isin(ENGINEERING_PROBLEMS)]
     n_after = len(df)
-    print(f"Excluded {n_before - n_after} engineering rows "
-          f"({ENGINEERING_PROBLEMS}), {n_after} rows remain")
+    print(
+        f"Excluded {n_before - n_after} engineering rows "
+        f"({ENGINEERING_PROBLEMS}), {n_after} rows remain"
+    )
 
     summary_rows = []
 
@@ -204,28 +216,65 @@ def main():
             w, l, t = count_wlt(result["indicator_raw"])
             label = f"{metric}, unadjusted"
             print(f"\n  {m_val} — {label}: {w}/{l}/{t}  (n={n_total})")
-            summary_rows.append({
-                "metric": metric, "condition": "unadjusted",
-                "M": m_val, "wins": w, "losses": l, "ties": t, "n": n_total,
-            })
+            summary_rows.append(
+                {
+                    "metric": metric,
+                    "condition": "unadjusted",
+                    "M": m_val,
+                    "wins": w,
+                    "losses": l,
+                    "ties": t,
+                    "n": n_total,
+                }
+            )
 
             # 2. OOS only, unadjusted
             w_oos, l_oos, t_oos = count_wlt(oos["indicator_raw"])
             label_oos = f"{metric}, unadjusted, OOS"
             print(f"  {m_val} — {label_oos}: {w_oos}/{l_oos}/{t_oos}  (n={n_oos})")
-            summary_rows.append({
-                "metric": metric, "condition": "unadjusted_OOS",
-                "M": m_val, "wins": w_oos, "losses": l_oos, "ties": t_oos, "n": n_oos,
-            })
+            summary_rows.append(
+                {
+                    "metric": metric,
+                    "condition": "unadjusted_OOS",
+                    "M": m_val,
+                    "wins": w_oos,
+                    "losses": l_oos,
+                    "ties": t_oos,
+                    "n": n_oos,
+                }
+            )
 
             # 3. All instances, Holm-corrected
             w_h, l_h, t_h = count_wlt(result["indicator_holm"])
             label_holm = f"{metric}, Holm"
             print(f"  {m_val} — {label_holm}: {w_h}/{l_h}/{t_h}  (n={n_total})")
-            summary_rows.append({
-                "metric": metric, "condition": "Holm",
-                "M": m_val, "wins": w_h, "losses": l_h, "ties": t_h, "n": n_total,
-            })
+            summary_rows.append(
+                {
+                    "metric": metric,
+                    "condition": "Holm",
+                    "M": m_val,
+                    "wins": w_h,
+                    "losses": l_h,
+                    "ties": t_h,
+                    "n": n_total,
+                }
+            )
+
+            # 4. OOS only, Holm-corrected (Holm applied to all, then filtered)
+            w_oh, l_oh, t_oh = count_wlt(oos["indicator_holm"])
+            label_holm_oos = f"{metric}, Holm, OOS"
+            print(f"  {m_val} — {label_holm_oos}: {w_oh}/{l_oh}/{t_oh}  (n={n_oos})")
+            summary_rows.append(
+                {
+                    "metric": metric,
+                    "condition": "Holm_OOS",
+                    "M": m_val,
+                    "wins": w_oh,
+                    "losses": l_oh,
+                    "ties": t_oh,
+                    "n": n_oos,
+                }
+            )
 
             # Per-instance detail
             print(f"\n  Per-instance detail ({m_val}):")
@@ -255,6 +304,7 @@ def main():
             "unadjusted": f"{r['metric']}, unadjusted",
             "unadjusted_OOS": f"{r['metric']}, unadjusted, OOS",
             "Holm": f"{r['metric']}, Holm",
+            "Holm_OOS": f"{r['metric']}, Holm, OOS",
         }
         label = label_map.get(r["condition"], r["condition"])
         m2_col = f"{r['wins']}/{r['losses']}/{r['ties']}"
