@@ -16,11 +16,17 @@ import sys
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 from matplotlib.patches import Patch
 from scipy.stats import mannwhitneyu
+
+try:
+    from cohort_filter import filter_submission_synthetic_cohort
+except ModuleNotFoundError:  # pragma: no cover
+    from src.python.analysis.cohort_filter import filter_submission_synthetic_cohort
 
 # ---------- paths ----------
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
@@ -30,22 +36,24 @@ OUT_DIR = os.path.join(ROOT, "paper/figures")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ---------- style ----------
-plt.rcParams.update({
-    "font.family": "serif",
-    "font.size": 8,
-    "axes.labelsize": 9,
-    "axes.titlesize": 9,
-    "xtick.labelsize": 7,
-    "ytick.labelsize": 7,
-    "legend.fontsize": 7,
-    "figure.dpi": 300,
-    "savefig.dpi": 300,
-    "savefig.bbox": "tight",
-    "savefig.pad_inches": 0.05,
-})
+plt.rcParams.update(
+    {
+        "font.family": "serif",
+        "font.size": 8,
+        "axes.labelsize": 9,
+        "axes.titlesize": 9,
+        "xtick.labelsize": 7,
+        "ytick.labelsize": 7,
+        "legend.fontsize": 7,
+        "figure.dpi": 300,
+        "savefig.dpi": 300,
+        "savefig.bbox": "tight",
+        "savefig.pad_inches": 0.05,
+    }
+)
 
-IVF_COLOR = "#2166AC"   # blue
-SPEA2_COLOR = "#B2182B" # red
+IVF_COLOR = "#2166AC"  # blue
+SPEA2_COLOR = "#B2182B"  # red
 PALETTE_ALL = {
     "IVFSPEA2": "#2166AC",
     "SPEA2": "#B2182B",
@@ -89,9 +97,8 @@ PROBLEM_ORDER_M3 = {
 
 
 def load_data():
-    df = pd.read_csv(DATA)
-    # Exclude RWMOP from synthetic analysis
-    df_synth = df[df["Grupo"] != "RWMOP"].copy()
+    raw_df = pd.read_csv(DATA)
+    df_synth = filter_submission_synthetic_cohort(raw_df)
     return df_synth
 
 
@@ -116,7 +123,8 @@ def make_boxplots(df, m_value, problem_order, outfile):
     max_problems = max(len(problem_order[s]) for s in suites)
 
     fig, axes = plt.subplots(
-        nrows=len(suites), ncols=max_problems,
+        nrows=len(suites),
+        ncols=max_problems,
         figsize=(max_problems * 1.1, len(suites) * 1.6),
         squeeze=False,
     )
@@ -130,8 +138,12 @@ def make_boxplots(df, m_value, problem_order, outfile):
                 continue
 
             prob = problems[col]
-            data_ivf = df_pair[(df_pair["Problema"] == prob) & (df_pair["Algoritmo"] == "IVFSPEA2")]["IGD"].dropna()
-            data_sp = df_pair[(df_pair["Problema"] == prob) & (df_pair["Algoritmo"] == "SPEA2")]["IGD"].dropna()
+            data_ivf = df_pair[
+                (df_pair["Problema"] == prob) & (df_pair["Algoritmo"] == "IVFSPEA2")
+            ]["IGD"].dropna()
+            data_sp = df_pair[
+                (df_pair["Problema"] == prob) & (df_pair["Algoritmo"] == "SPEA2")
+            ]["IGD"].dropna()
 
             if data_ivf.empty and data_sp.empty:
                 ax.axis("off")
@@ -160,9 +172,16 @@ def make_boxplots(df, m_value, problem_order, outfile):
                 a12 = vargha_delaney_a12(data_ivf.values, data_sp.values)
                 if pval < 0.05:
                     marker = r"$\mathbf{+}$" if a12 > 0.5 else r"$\mathbf{-}$"
-                    ax.text(0.5, 0.97, marker, transform=ax.transAxes,
-                            ha="center", va="top", fontsize=7,
-                            color="green" if a12 > 0.5 else "red")
+                    ax.text(
+                        0.5,
+                        0.97,
+                        marker,
+                        transform=ax.transAxes,
+                        ha="center",
+                        va="top",
+                        fontsize=7,
+                        color="green" if a12 > 0.5 else "red",
+                    )
 
             ax.set_title(prob, fontsize=7, pad=2)
             ax.set_xticks([])
@@ -174,13 +193,33 @@ def make_boxplots(df, m_value, problem_order, outfile):
 
     # Legend
     legend_elements = [
-        Patch(facecolor=IVF_COLOR, alpha=0.7, edgecolor="black", linewidth=0.5, label="IVF/SPEA2"),
-        Patch(facecolor=SPEA2_COLOR, alpha=0.7, edgecolor="black", linewidth=0.5, label="SPEA2"),
+        Patch(
+            facecolor=IVF_COLOR,
+            alpha=0.7,
+            edgecolor="black",
+            linewidth=0.5,
+            label="IVF/SPEA2",
+        ),
+        Patch(
+            facecolor=SPEA2_COLOR,
+            alpha=0.7,
+            edgecolor="black",
+            linewidth=0.5,
+            label="SPEA2",
+        ),
     ]
-    fig.legend(handles=legend_elements, loc="lower center", ncol=2, fontsize=7,
-               frameon=True, bbox_to_anchor=(0.5, -0.02))
+    fig.legend(
+        handles=legend_elements,
+        loc="lower center",
+        ncol=2,
+        fontsize=7,
+        frameon=True,
+        bbox_to_anchor=(0.5, -0.02),
+    )
 
-    fig.suptitle(f"IGD distribution per instance ($M={m_value[-1]}$)", fontsize=10, y=1.01)
+    fig.suptitle(
+        f"IGD distribution per instance ($M={m_value[-1]}$)", fontsize=10, y=1.01
+    )
     plt.tight_layout(h_pad=0.8, w_pad=0.3)
     fig.savefig(outfile)
     print(f"  Saved: {outfile}")
@@ -192,13 +231,28 @@ def make_boxplots(df, m_value, problem_order, outfile):
 # =====================================================================
 def make_a12_heatmap(df, outfile):
     """Heatmap of A12 effect sizes: IVF/SPEA2 vs each baseline, per instance."""
-    baselines = ["SPEA2", "MFOSPEA2", "SPEA2SDE", "NSGAII", "NSGAIII", "MOEAD", "AGEMOEAII", "ARMOEA"]
+    baselines = [
+        "SPEA2",
+        "MFOSPEA2",
+        "SPEA2SDE",
+        "NSGAII",
+        "NSGAIII",
+        "MOEAD",
+        "AGEMOEAII",
+        "ARMOEA",
+    ]
 
     for m_value in ["M2", "M3"]:
         df_m = df[df["M"] == m_value]
-        problems = sorted(df_m["Problema"].unique(),
-                         key=lambda p: (SUITE_ORDER.index(df_m[df_m["Problema"]==p]["Grupo"].iloc[0])
-                                        if df_m[df_m["Problema"]==p]["Grupo"].iloc[0] in SUITE_ORDER else 99, p))
+        problems = sorted(
+            df_m["Problema"].unique(),
+            key=lambda p: (
+                SUITE_ORDER.index(df_m[df_m["Problema"] == p]["Grupo"].iloc[0])
+                if df_m[df_m["Problema"] == p]["Grupo"].iloc[0] in SUITE_ORDER
+                else 99,
+                p,
+            ),
+        )
 
         a12_matrix = pd.DataFrame(index=problems, columns=baselines, dtype=float)
         sig_matrix = pd.DataFrame(index=problems, columns=baselines, dtype=bool)
@@ -207,7 +261,13 @@ def make_a12_heatmap(df, outfile):
         for prob in problems:
             ivf_vals = ivf_data[ivf_data["Problema"] == prob]["IGD"].dropna().values
             for base in baselines:
-                base_vals = df_m[(df_m["Algoritmo"] == base) & (df_m["Problema"] == prob)]["IGD"].dropna().values
+                base_vals = (
+                    df_m[(df_m["Algoritmo"] == base) & (df_m["Problema"] == prob)][
+                        "IGD"
+                    ]
+                    .dropna()
+                    .values
+                )
                 if len(ivf_vals) >= 5 and len(base_vals) >= 5:
                     a12_matrix.loc[prob, base] = vargha_delaney_a12(ivf_vals, base_vals)
                     _, pval = mannwhitneyu(ivf_vals, base_vals, alternative="two-sided")
@@ -231,14 +291,24 @@ def make_a12_heatmap(df, outfile):
             for j in range(len(col_labels)):
                 val = data[i, j]
                 if np.isnan(val):
-                    ax.text(j, i, "—", ha="center", va="center", fontsize=5, color="gray")
+                    ax.text(
+                        j, i, "—", ha="center", va="center", fontsize=5, color="gray"
+                    )
                 else:
                     sig = sig_matrix.iloc[i, j]
                     txt = f"{val:.2f}"
                     weight = "bold" if sig else "normal"
                     color = "white" if abs(val - 0.5) > 0.25 else "black"
-                    ax.text(j, i, txt, ha="center", va="center", fontsize=5,
-                            fontweight=weight, color=color)
+                    ax.text(
+                        j,
+                        i,
+                        txt,
+                        ha="center",
+                        va="center",
+                        fontsize=5,
+                        fontweight=weight,
+                        color=color,
+                    )
 
         ax.set_xticks(range(len(col_labels)))
         ax.set_xticklabels(col_labels, rotation=45, ha="right", fontsize=7)
@@ -263,7 +333,11 @@ def make_a12_heatmap(df, outfile):
         cbar.set_label("$A_{12}$ (IVF/SPEA2 vs baseline)", fontsize=7)
         cbar.ax.tick_params(labelsize=6)
 
-        ax.set_title(f"Vargha–Delaney $A_{{12}}$ effect size ($M={m_value[-1]}$)", fontsize=9, pad=8)
+        ax.set_title(
+            f"Vargha–Delaney $A_{{12}}$ effect size ($M={m_value[-1]}$)",
+            fontsize=9,
+            pad=8,
+        )
 
         outpath = outfile.replace(".pdf", f"_{m_value}.pdf")
         fig.savefig(outpath)
@@ -277,7 +351,9 @@ def make_a12_heatmap(df, outfile):
 def make_front_plots(outfile):
     """Plot Pareto front examples from extracted CSV data."""
     if not os.path.isdir(FRONTS_DIR):
-        print(f"  Skipping front plots: {FRONTS_DIR} not found (run MATLAB extraction first)")
+        print(
+            f"  Skipping front plots: {FRONTS_DIR} not found (run MATLAB extraction first)"
+        )
         return
 
     # --- Panel A: DTLZ2 M2 (success, 2D) ---
@@ -312,7 +388,9 @@ def make_front_plots(outfile):
 
     if has_3d:
         fig = plt.figure(figsize=(7, 2.8))
-        gs = gridspec.GridSpec(1, n_panels, width_ratios=[1, 1.3, 1] if n_panels == 3 else [1]*n_panels)
+        gs = gridspec.GridSpec(
+            1, n_panels, width_ratios=[1, 1.3, 1] if n_panels == 3 else [1] * n_panels
+        )
     else:
         fig, axes_flat = plt.subplots(1, n_panels, figsize=(3.5 * n_panels, 2.8))
         if n_panels == 1:
@@ -330,9 +408,19 @@ def make_front_plots(outfile):
 
         pf = pd.read_csv(pf_file)
         ivf = pd.read_csv(ivf_file)
-        ax.scatter(pf["f1"], pf["f2"], s=1, c="lightgray", alpha=0.5, label="True PF", zorder=1)
-        ax.scatter(ivf["f1"], ivf["f2"], s=8, c=IVF_COLOR, alpha=0.8, label="IVF/SPEA2", zorder=2,
-                   edgecolors="none")
+        ax.scatter(
+            pf["f1"], pf["f2"], s=1, c="lightgray", alpha=0.5, label="True PF", zorder=1
+        )
+        ax.scatter(
+            ivf["f1"],
+            ivf["f2"],
+            s=8,
+            c=IVF_COLOR,
+            alpha=0.8,
+            label="IVF/SPEA2",
+            zorder=2,
+            edgecolors="none",
+        )
         ax.set_xlabel("$f_1$")
         ax.set_ylabel("$f_2$")
         ax.set_title("(a) DTLZ2 ($M\\!=\\!2$) — success", fontsize=8)
@@ -348,9 +436,19 @@ def make_front_plots(outfile):
 
         pf = pd.read_csv(wfg_pf)
         ivf = pd.read_csv(wfg_ivf)
-        ax.scatter(pf["f1"], pf["f2"], pf["f3"], s=1, c="lightgray", alpha=0.3, label="True PF")
-        ax.scatter(ivf["f1"], ivf["f2"], ivf["f3"], s=8, c=IVF_COLOR, alpha=0.8,
-                   label="IVF/SPEA2", edgecolors="none")
+        ax.scatter(
+            pf["f1"], pf["f2"], pf["f3"], s=1, c="lightgray", alpha=0.3, label="True PF"
+        )
+        ax.scatter(
+            ivf["f1"],
+            ivf["f2"],
+            ivf["f3"],
+            s=8,
+            c=IVF_COLOR,
+            alpha=0.8,
+            label="IVF/SPEA2",
+            edgecolors="none",
+        )
         ax.set_xlabel("$f_1$", fontsize=6, labelpad=1)
         ax.set_ylabel("$f_2$", fontsize=6, labelpad=1)
         ax.set_zlabel("$f_3$", fontsize=6, labelpad=1)
@@ -373,8 +471,16 @@ def make_front_plots(outfile):
                 label = ALGO_DISPLAY.get(algo, algo)
                 s = 12 if algo == "IVFSPEA2" else 6
                 z = 3 if algo == "IVFSPEA2" else 1
-                ax.scatter(d["f1"], d["f2"], s=s, c=color, alpha=0.8, label=label,
-                           edgecolors="none", zorder=z)
+                ax.scatter(
+                    d["f1"],
+                    d["f2"],
+                    s=s,
+                    c=color,
+                    alpha=0.8,
+                    label=label,
+                    edgecolors="none",
+                    zorder=z,
+                )
         ax.set_xlabel("$f_1$")
         ax.set_ylabel("$f_2$")
         ax.set_title("(c) RWMOP9 ($M\\!=\\!2$) — engineering", fontsize=8)
@@ -392,16 +498,20 @@ def make_front_plots(outfile):
 if __name__ == "__main__":
     print("Loading data...")
     df = load_data()
-    print(f"  {len(df)} rows, {df['Algoritmo'].nunique()} algorithms, "
-          f"{df['Problema'].nunique()} problems")
+    print(
+        f"  {len(df)} rows, {df['Algoritmo'].nunique()} algorithms, "
+        f"{df['Problema'].nunique()} problems"
+    )
 
     print("\nFig 2a: IGD boxplots (M=2)...")
-    make_boxplots(df, "M2", PROBLEM_ORDER_M2,
-                  os.path.join(OUT_DIR, "boxplot_igd_m2.pdf"))
+    make_boxplots(
+        df, "M2", PROBLEM_ORDER_M2, os.path.join(OUT_DIR, "boxplot_igd_m2.pdf")
+    )
 
     print("\nFig 2b: IGD boxplots (M=3)...")
-    make_boxplots(df, "M3", PROBLEM_ORDER_M3,
-                  os.path.join(OUT_DIR, "boxplot_igd_m3.pdf"))
+    make_boxplots(
+        df, "M3", PROBLEM_ORDER_M3, os.path.join(OUT_DIR, "boxplot_igd_m3.pdf")
+    )
 
     print("\nFig 3: A12 effect-size heatmap...")
     make_a12_heatmap(df, os.path.join(OUT_DIR, "heatmap_a12.pdf"))

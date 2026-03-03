@@ -29,6 +29,11 @@ import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu
 
+try:
+    from cohort_filter import filter_submission_synthetic_cohort
+except ModuleNotFoundError:  # pragma: no cover
+    from src.python.analysis.cohort_filter import filter_submission_synthetic_cohort
+
 warnings.filterwarnings("ignore", category=FutureWarning)
 
 # ---------------------------------------------------------------------------
@@ -371,13 +376,16 @@ def main():
     print("Per-Instance Table Generator (IGD + HV)")
     print("=" * 70)
 
-    # Load consolidated data (includes all 9 algorithms with 100% IGD + HV)
+    # Load consolidated data and apply canonical synthetic run-cohort filter.
     if not os.path.exists(DATA_PATH):
         print(f"ERROR: Data file not found: {DATA_PATH}")
         sys.exit(1)
 
-    df = pd.read_csv(DATA_PATH)
-    print(f"Loaded {len(df)} rows from consolidated data")
+    raw_df = pd.read_csv(DATA_PATH)
+    print(f"Loaded {len(raw_df)} rows from consolidated data")
+
+    df = filter_submission_synthetic_cohort(raw_df)
+    print(f"Rows after canonical synthetic cohort filter: {len(df)}")
     print(f"Algorithms: {sorted(df['Algoritmo'].unique())}")
     print(f"M values: {sorted(df['M'].unique())}")
 

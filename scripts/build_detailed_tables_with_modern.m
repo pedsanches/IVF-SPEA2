@@ -28,6 +28,17 @@ alg_header = {'MFO-SPEA2', 'SPEA2+SDE', 'NSGA-II', 'NSGA-III', 'MOEA/D', 'AGE-MO
 T = readtable(IN_CSV, 'TextType', 'string');
 T = T(~startsWith(T.Problema, "RWMOP"), :);
 
+% Canonical synthetic run cohorts:
+%   - IVF/SPEA2 v2 submission track: runs 3001..3060
+%   - Baselines: runs 1..60
+if ~isnumeric(T.Run)
+    T.Run = str2double(string(T.Run));
+end
+is_ivf = T.Algoritmo == "IVFSPEA2";
+keep_ivf = is_ivf & T.Run >= 3001 & T.Run <= 3060;
+keep_base = ~is_ivf & T.Run >= 1 & T.Run <= 60;
+T = T(keep_ivf | keep_base, :);
+
 for mtag = ["M2", "M3"]
     TM = T(T.M == mtag, :);
     probs = unique(TM.Problema);

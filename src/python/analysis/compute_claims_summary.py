@@ -12,6 +12,11 @@ under four conditions per metric:
 
 Metrics: IGD (lower is better), HV (higher is better).
 
+Run-cohort policy (synthetic only):
+  - IVF/SPEA2 rows are restricted to run IDs 3001..3060
+  - baseline rows are restricted to run IDs 1..60
+Engineering rows (RWMOP*) are excluded from this script.
+
 Output:
   - results/tables/claims_summary_audit.csv  (machine-readable)
   - Console report for direct copy into LaTeX
@@ -24,6 +29,27 @@ import warnings
 import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu
+
+try:
+    from cohort_filter import (
+        BASELINE_RUN_MAX,
+        BASELINE_RUN_MIN,
+        IVF_ALGORITHM,
+        IVF_RUN_MAX,
+        IVF_RUN_MIN,
+        build_group_coverage,
+        filter_submission_synthetic_cohort,
+    )
+except ModuleNotFoundError:  # pragma: no cover
+    from src.python.analysis.cohort_filter import (
+        BASELINE_RUN_MAX,
+        BASELINE_RUN_MIN,
+        IVF_ALGORITHM,
+        IVF_RUN_MAX,
+        IVF_RUN_MIN,
+        build_group_coverage,
+        filter_submission_synthetic_cohort,
+    )
 
 warnings.filterwarnings("ignore", category=FutureWarning)
 
@@ -54,10 +80,6 @@ FULL12 = {
     ("MaF1", "M3"),
     ("MaF5", "M3"),
 }
-
-# Engineering instances are excluded from the synthetic claims_summary
-# (they are reported separately in the engineering suite, Section 4.3).
-ENGINEERING_PROBLEMS = {"RWMOP8", "RWMOP9", "RWMOP21"}
 
 ALPHA = 0.05
 
@@ -187,19 +209,42 @@ def main():
         print(f"ERROR: Data file not found: {DATA_PATH}")
         sys.exit(1)
 
-    df = pd.read_csv(DATA_PATH)
-    print(f"Loaded {len(df)} rows")
+    raw_df = pd.read_csv(DATA_PATH)
+    print(f"Loaded {len(raw_df)} rows")
 
-    # Exclude engineering instances from synthetic claims_summary
-    n_before = len(df)
-    df = df[~df["Problema"].isin(ENGINEERING_PROBLEMS)]
-    n_after = len(df)
+    df = filter_submission_synthetic_cohort(raw_df)
     print(
-        f"Excluded {n_before - n_after} engineering rows "
-        f"({ENGINEERING_PROBLEMS}), {n_after} rows remain"
+        "Applied canonical synthetic run-cohort filter: "
+        f"{IVF_ALGORITHM} in [{IVF_RUN_MIN},{IVF_RUN_MAX}], "
+        f"baselines in [{BASELINE_RUN_MIN},{BASELINE_RUN_MAX}]"
+    )
+    print(f"Rows after filter: {len(df)}")
+
+    coverage = build_group_coverage(df)
+    synth_cov = coverage[coverage["expected_window"] != "engineering_external"]
+    mismatches = synth_cov[synth_cov["status"] != "ok"]
+    if len(mismatches) > 0:
+        print("WARNING: cohort mismatches detected after filtering:")
+        print(mismatches.to_string(index=False))
+    else:
+        print("Cohort coverage check: all synthetic groups match expected windows")
+
+    pair_cov = (
+        df[df["Algoritmo"].isin([IVF_ALGORITHM, "SPEA2"])]
+        .groupby(["Problema", "M", "Algoritmo"])["Run"]
+        .nunique()
+        .unstack(fill_value=0)
+        .reset_index()
+    )
+    print(
+        "Pair coverage (IVF/SPEA2 vs SPEA2): "
+        f"{len(pair_cov)} instances, "
+        f"min runs IVF={pair_cov[IVF_ALGORITHM].min()}, "
+        f"min runs SPEA2={pair_cov['SPEA2'].min()}"
     )
 
     summary_rows = []
+    detail_rows = []
 
     for metric, higher_is_better in [("IGD", False), ("HV", True)]:
         print(f"\n{'=' * 60}")
@@ -286,6 +331,18 @@ def main():
                     f"raw={r['indicator_raw']}  holm={r['indicator_holm']}"
                     f"{full12_mark}"
                 )
+                detail_rows.append(
+                    {
+                        "metric": metric,
+                        "M": m_val,
+                        "Problema": r["Problema"],
+                        "is_full12": bool(r["is_full12"]),
+                        "p_raw": float(r["p_raw"]),
+                        "p_holm": float(r["p_holm"]),
+                        "indicator_raw": r["indicator_raw"],
+                        "indicator_holm": r["indicator_holm"],
+                    }
+                )
 
     # Save audit CSV
     os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -293,6 +350,11 @@ def main():
     audit_path = os.path.join(OUTPUT_DIR, "claims_summary_audit.csv")
     audit_df.to_csv(audit_path, index=False)
     print(f"\nAudit CSV saved: {audit_path}")
+
+    detail_df = pd.DataFrame(detail_rows)
+    detail_path = os.path.join(OUTPUT_DIR, "claims_summary_instance_details.csv")
+    detail_df.to_csv(detail_path, index=False)
+    print(f"Instance-level detail CSV saved: {detail_path}")
 
     # Print LaTeX-ready summary
     print("\n" + "=" * 60)
