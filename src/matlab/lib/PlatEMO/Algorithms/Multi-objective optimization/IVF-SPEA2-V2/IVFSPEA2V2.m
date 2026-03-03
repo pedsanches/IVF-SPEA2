@@ -8,7 +8,6 @@ classdef IVFSPEA2V2 < ALGORITHM
     % M          --- 0.3   --- Fraction of mothers to mutate (EAR light)
     % V          --- 0.1   --- Fraction of decision variables to mutate
     % Cycles     --- 2     --- Maximum IVF cycles per generation
-    % S          --- 1    --- Steady State
     % N_Offspring --- 1   --- Number of offspring per SBX crossover
     % EARN       --- 0    --- 0: EAR mode, 1: EARN mode
 
@@ -24,8 +23,8 @@ classdef IVFSPEA2V2 < ALGORITHM
     methods
         function main(Algorithm, Problem)
             %% Parameter setting
-            [C, R, M, V, Cycles, S, N_Offspring, EARN] = ...
-                Algorithm.ParameterSet(0.12, 0.225, 0.3, 0.1, 2, 1, 1, 0);
+            [C, R, M, V, Cycles, N_Offspring, EARN] = ...
+                Algorithm.ParameterSet(0.12, 0.225, 0.3, 0.1, 2, 1, 0);
 
             %% Generate random initial population
             Population = Problem.Initialization();

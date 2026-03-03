@@ -217,7 +217,7 @@ for ci = 1:numel(selected_cfg_indices)
         t_case = tic;
         run_errors = cell(1, numel(runs_to_execute));
 
-        algo_spec = {@IVFSPEA2V2, cfg.C, cfg.R, cfg.M, cfg.V, cfg.Cycles, cfg.S, cfg.N_Offspring, cfg.EARN};
+        algo_spec = {@IVFSPEA2V2, cfg.C, cfg.R, cfg.M, cfg.V, cfg.Cycles, cfg.N_Offspring, cfg.EARN};
 
         parfor ri = 1:numel(runs_to_execute)
             run_id = runs_to_execute(ri);
@@ -382,7 +382,6 @@ filtered = problems(keep);
 end
 
 function configs = local_build_phase_configs(phase)
-base_S = 1;
 base_Noff = 1;
 
 switch phase
@@ -393,7 +392,7 @@ switch phase
 
         idx = 0;
         configs = struct('id', {}, 'description', {}, 'R', {}, 'C', {}, 'Cycles', {}, ...
-            'M', {}, 'V', {}, 'EARN', {}, 'N_Offspring', {}, 'S', {});
+            'M', {}, 'V', {}, 'EARN', {}, 'N_Offspring', {});
         for ri = 1:numel(R_values)
             for ci = 1:numel(C_values)
                 for yi = 1:numel(Cycles_values)
@@ -407,7 +406,6 @@ switch phase
                     configs(idx).V = 0;
                     configs(idx).EARN = 0;
                     configs(idx).N_Offspring = base_Noff;
-                    configs(idx).S = base_S;
                 end
             end
         end
@@ -426,7 +424,7 @@ switch phase
         };
 
         configs = struct('id', {}, 'description', {}, 'R', {}, 'C', {}, 'Cycles', {}, ...
-            'M', {}, 'V', {}, 'EARN', {}, 'N_Offspring', {}, 'S', {});
+            'M', {}, 'V', {}, 'EARN', {}, 'N_Offspring', {});
         for i = 1:size(profiles, 1)
             configs(i).id = profiles{i, 1};
             configs(i).description = profiles{i, 2};
@@ -437,7 +435,6 @@ switch phase
             configs(i).V = profiles{i, 4};
             configs(i).EARN = profiles{i, 5};
             configs(i).N_Offspring = base_Noff;
-            configs(i).S = base_S;
         end
 
     case 'C'
@@ -457,7 +454,7 @@ switch phase
 
         idx = 0;
         configs = struct('id', {}, 'description', {}, 'R', {}, 'C', {}, 'Cycles', {}, ...
-            'M', {}, 'V', {}, 'EARN', {}, 'N_Offspring', {}, 'S', {});
+            'M', {}, 'V', {}, 'EARN', {}, 'N_Offspring', {});
         for ri = 1:numel(R_values)
             for ci = 1:numel(C_values)
                 for pi = 1:size(profiles, 1)
@@ -471,7 +468,6 @@ switch phase
                     configs(idx).V = profiles{pi, 3};
                     configs(idx).EARN = profiles{pi, 4};
                     configs(idx).N_Offspring = base_Noff;
-                    configs(idx).S = base_S;
                 end
             end
         end
@@ -527,7 +523,6 @@ M = zeros(N, 1);
 V = zeros(N, 1);
 EARN = zeros(N, 1);
 N_Offspring = zeros(N, 1);
-S = zeros(N, 1);
 
 for i = 1:N
     ConfigID{i} = configs(i).id;
@@ -539,10 +534,9 @@ for i = 1:N
     V(i) = configs(i).V;
     EARN(i) = configs(i).EARN;
     N_Offspring(i) = configs(i).N_Offspring;
-    S(i) = configs(i).S;
 end
 
-tbl = table(Phase, ConfigIndex, ConfigID, Description, R, C, Cycles, M, V, EARN, N_Offspring, S);
+tbl = table(Phase, ConfigIndex, ConfigID, Description, R, C, Cycles, M, V, EARN, N_Offspring);
 writetable(tbl, out_csv);
 end
 

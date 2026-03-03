@@ -12,7 +12,7 @@ end
 
 
 function testARModeCompletes(testCase)
-    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0, 0, 3, 1, 1, 0});
+    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0, 0, 3, 1, 0});
 
     verifyEqual(testCase, size(Dec, 1), 20, 'Final population size must remain N');
     verifyEqual(testCase, size(Obj, 1), 20, 'Final objective matrix must contain N rows');
@@ -23,7 +23,7 @@ end
 
 
 function testEARModeCompletes(testCase)
-    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0.30, 0.20, 3, 1, 1, 0});
+    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0.30, 0.20, 3, 1, 0});
 
     verifyEqual(testCase, size(Dec, 1), 20);
     verifyEqual(testCase, size(Obj, 1), 20);
@@ -34,7 +34,7 @@ end
 
 
 function testEARNModeCompletes(testCase)
-    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0.30, 0.20, 3, 1, 1, 1});
+    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0.30, 0.20, 3, 1, 1});
 
     verifyEqual(testCase, size(Dec, 1), 20);
     verifyEqual(testCase, size(Obj, 1), 20);
@@ -45,7 +45,7 @@ end
 
 
 function testMultipleOffspringCompletes(testCase)
-    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0, 0, 3, 1, 2, 0});
+    [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0, 0, 3, 2, 0});
 
     verifyEqual(testCase, size(Dec, 1), 20);
     verifyEqual(testCase, size(Obj, 1), 20);
