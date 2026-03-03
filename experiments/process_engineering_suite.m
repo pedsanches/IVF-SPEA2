@@ -10,9 +10,13 @@
 % Environment controls:
 %   ENG_SUITE_STAGE       = SCREEN | MAIN         (default: MAIN)
 %   ENG_SUITE_TARGET_RUNS = positive integer      (defaults: SCREEN=10, MAIN=60)
+%   ENG_SUITE_PROBLEMS_FILE = CSV path with columns Problem,M (optional)
+%                             If provided, overrides built-in problem lists.
 %
 % Usage:
 %   matlab -batch "run('experiments/process_engineering_suite.m')"
+%   ENG_SUITE_STAGE=SCREEN ENG_SUITE_PROBLEMS_FILE=config/engineering_candidates_rwmop_m23.csv \
+%     matlab -batch "run('experiments/process_engineering_suite.m')"
 
 %% Paths
 project_root = '/home/pedro/desenvolvimento/ivfspea2';
@@ -48,12 +52,16 @@ switch stage
             'RWMOP8',  3;
         };
         search_dirs = {
-            fullfile(project_root, 'data', 'engineering'), ...
             fullfile(project_root, 'data', 'engineering_suite')
         };
         output_dir = fullfile(project_root, 'results', 'engineering_suite');
     otherwise
         error('Invalid ENG_SUITE_STAGE=%s', stage);
+end
+
+problems_file = strtrim(getenv('ENG_SUITE_PROBLEMS_FILE'));
+if ~isempty(problems_file)
+    problems = local_load_problem_list(problems_file, project_root);
 end
 
 target_runs = str2double(getenv('ENG_SUITE_TARGET_RUNS'));
@@ -87,6 +95,10 @@ pairwise_rows = {};
 
 fprintf('=== Engineering suite post-processing (%s) ===\n', stage);
 fprintf('Target common runs/problem: %d\n', target_runs);
+fprintf('Problems: %d\n', size(problems,1));
+if ~isempty(problems_file)
+    fprintf('Problem list source: %s\n', problems_file);
+end
 
 for pi = 1:size(problems,1)
     problem_name = problems{pi,1};
@@ -308,6 +320,62 @@ fprintf('\nSaved:\n  %s\n  %s\n  %s\n  %s\n', raw_file, summary_file, pairwise_f
 fprintf('=== Engineering suite post-processing done ===\n');
 
 %% ===== Local functions =====
+function problems = local_load_problem_list(input_path, project_root)
+problems = {};
+
+path_try = input_path;
+if ~isfile(path_try)
+    path_try = fullfile(project_root, input_path);
+end
+if ~isfile(path_try)
+    error('ENG_SUITE_PROBLEMS_FILE not found: %s', input_path);
+end
+
+tbl = readtable(path_try, 'TextType', 'string');
+required = {'Problem', 'M'};
+for i = 1:numel(required)
+    if ~ismember(required{i}, tbl.Properties.VariableNames)
+        error('Problems CSV must contain columns: Problem,M');
+    end
+end
+
+has_include = ismember('Include', tbl.Properties.VariableNames);
+for i = 1:height(tbl)
+    if has_include && ~local_truthy(tbl.Include(i))
+        continue;
+    end
+
+    p = strtrim(char(tbl.Problem(i)));
+    if isempty(p)
+        continue;
+    end
+
+    m = str2double(string(tbl.M(i)));
+    if isnan(m) || m <= 0 || abs(m - round(m)) > 0
+        error('Invalid M at row %d in %s', i, path_try);
+    end
+
+    problems(end+1,:) = {upper(p), round(m)}; %#ok<AGROW>
+end
+
+if isempty(problems)
+    error('No valid rows found in %s', path_try);
+end
+end
+
+function tf = local_truthy(v)
+if islogical(v)
+    tf = all(v);
+    return;
+end
+if isnumeric(v)
+    tf = all(v ~= 0);
+    return;
+end
+s = lower(strtrim(char(string(v))));
+tf = ismember(s, {'1','true','yes','y'});
+end
+
 function [runs, fmap] = local_collect_run_files(search_dirs, algo_name, problem_name, M_obj)
 runs = [];
 fmap = containers.Map('KeyType', 'double', 'ValueType', 'char');

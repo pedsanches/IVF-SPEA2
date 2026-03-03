@@ -11,9 +11,13 @@
 %   ENG_SUITE_RUNS    = positive integer       (optional override)
 %   ENG_SUITE_RUNBASE = positive integer       (default: 1)
 %   ENG_SUITE_WORKERS = positive integer       (optional)
+%   ENG_SUITE_PROBLEMS_FILE = CSV path with columns Problem,M (optional)
+%                             If provided, overrides built-in problem lists.
 %
 % Usage example:
 %   ENG_SUITE_STAGE=SCREEN matlab -batch "run('experiments/run_engineering_suite_rwmop.m')"
+%   ENG_SUITE_STAGE=SCREEN ENG_SUITE_PROBLEMS_FILE=config/engineering_candidates_rwmop_m23.csv \
+%     matlab -batch "run('experiments/run_engineering_suite_rwmop.m')"
 
 %% Absolute paths
 project_root = '/home/pedro/desenvolvimento/ivfspea2';
@@ -70,6 +74,11 @@ switch stage
         error('Invalid ENG_SUITE_STAGE=%s (use SCREEN or MAIN).', stage);
 end
 
+problems_file = strtrim(getenv('ENG_SUITE_PROBLEMS_FILE'));
+if ~isempty(problems_file)
+    problems = local_load_problem_list(problems_file, project_root);
+end
+
 num_runs = str2double(getenv('ENG_SUITE_RUNS'));
 if isnan(num_runs) || num_runs <= 0
     num_runs = num_runs_default;
@@ -87,6 +96,10 @@ fprintf('=== Engineering Suite Runner ===\n');
 fprintf('Start: %s\n', datestr(now));
 fprintf('Stage: %s | Group: %s\n', stage, group);
 fprintf('Runs: %d | Run range: %d..%d\n', num_runs, run_ids(1), run_ids(end));
+fprintf('Problems: %d\n', size(problems,1));
+if ~isempty(problems_file)
+    fprintf('Problem list source: %s\n', problems_file);
+end
 fprintf('Log: %s\n\n', log_file);
 
 %% Setup path (canonical only)
@@ -136,6 +149,10 @@ if isempty(algorithms)
     error('No algorithms selected for group %s.', group);
 end
 
+if isempty(problems)
+    error('No problems configured for stage %s.', stage);
+end
+
 %% Output
 output_base = fullfile(project_root, 'data', output_subdir);
 if ~isfolder(output_base), mkdir(output_base); end
@@ -149,6 +166,10 @@ if isempty(gcp('nocreate'))
     end
 end
 pool = gcp;
+try
+    pctRunOnAll('maxNumCompThreads(1);');
+catch
+end
 fprintf('Parallel pool workers: %d\n\n', pool.NumWorkers);
 
 %% Main execution
@@ -251,6 +272,62 @@ delete(gcp('nocreate'));
 diary off;
 
 %% ===== Local helpers =====
+function problems = local_load_problem_list(input_path, project_root)
+problems = {};
+
+path_try = input_path;
+if ~isfile(path_try)
+    path_try = fullfile(project_root, input_path);
+end
+if ~isfile(path_try)
+    error('ENG_SUITE_PROBLEMS_FILE not found: %s', input_path);
+end
+
+tbl = readtable(path_try, 'TextType', 'string');
+required = {'Problem', 'M'};
+for i = 1:numel(required)
+    if ~ismember(required{i}, tbl.Properties.VariableNames)
+        error('Problems CSV must contain columns: Problem,M');
+    end
+end
+
+has_include = ismember('Include', tbl.Properties.VariableNames);
+for i = 1:height(tbl)
+    if has_include && ~local_truthy(tbl.Include(i))
+        continue;
+    end
+
+    p = strtrim(char(tbl.Problem(i)));
+    if isempty(p)
+        continue;
+    end
+
+    m = str2double(string(tbl.M(i)));
+    if isnan(m) || m <= 0 || abs(m - round(m)) > 0
+        error('Invalid M at row %d in %s', i, path_try);
+    end
+
+    problems(end+1,:) = {upper(p), round(m)}; %#ok<AGROW>
+end
+
+if isempty(problems)
+    error('No valid rows found in %s', path_try);
+end
+end
+
+function tf = local_truthy(v)
+if islogical(v)
+    tf = all(v);
+    return;
+end
+if isnumeric(v)
+    tf = all(v ~= 0);
+    return;
+end
+s = lower(strtrim(char(string(v))));
+tf = ismember(s, {'1','true','yes','y'});
+end
+
 function runs = local_list_runs(folder, algo_name, problem_name, M_obj)
 runs = [];
 if ~isfolder(folder)
