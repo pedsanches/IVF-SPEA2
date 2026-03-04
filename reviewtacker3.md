@@ -34,9 +34,9 @@ Principio mantido: enriquecer evidencia visual e analitica sem alterar claims ce
 | V5 | Plot de interacao H1xH2 (ablation) | Alta | Baixo | Em progresso | Integrado no texto; figura referenciada |
 | V3 | Ranking medio (Friedman-style) | Alta | Baixo | Em progresso | Figura e estatisticas geradas |
 | V2 | Engenharia expandida (RWMOP) | Alta | Medio | Em progresso | Figura de perfil IGD/HV com `n` valido integrada |
-| V1 | Fronts side-by-side por algoritmo | Media-Alta | Medio | Reformulado | Expandir figura existente |
-| V6 | Visual mecanistico DTLZ4 bimodal | Media | Baixo | Pendente | Definir criterio objetivo good/bad run |
-| V4 | Indicador adicional (GD/Spread) | Media | Medio-Alto | Pendente (reescopo) | Cobertura atual parcial |
+| V1 | Fronts side-by-side por algoritmo | Media-Alta | Medio | Em progresso | Painel de engenharia expandido com RWMOP8 |
+| V6 | Visual mecanistico DTLZ4 bimodal | Media | Baixo | Em progresso | Criterio objetivo + RunIDs integrados no texto |
+| V4 | Indicador adicional (GD/Spread) | Media | Medio-Alto | Pendente (reescopo) | Pairwise IVF/SPEA2 sem cobertura valida no consolidado atual |
 | V7 | Boxplot isolado de estabilidade IVF | Baixa | Baixo | Opcional | Melhor em suplemento |
 
 ---
@@ -193,4 +193,13 @@ Principio mantido: enriquecer evidencia visual e analitica sem alterar claims ce
 - Integracao no manuscrito concluida com ressalva metodologica de que ranking nao substitui claim pairwise.
 - V2 iniciado: figura de perfis de engenharia (IGD/HV) com mediana+IQR e anotacao de `n` valido por algoritmo/problema adicionada ao manuscrito.
 - Contexto fisico curto dos tres RWMOPs adicionado na subsecao de engenharia (truss, crash energy, side impact).
-- Proximo passo sugerido: expandir visual de fronts de engenharia incluindo RWMOP8 lado a lado (com criterio de run mediana).
+- V1 iniciado: extracao de fronts medianos para RWMOP8 (alem de RWMOP9) e nova figura side-by-side de engenharia integrada ao manuscrito.
+- Proximo passo sugerido: avaliar se vale ampliar os paineis sinteticos com mais algoritmos (DTLZ2/WFG2), mantendo legibilidade e criterio de run mediana.
+
+### Sessao de progresso R3.1 (continuidade)
+
+- V1 avancou: paineis sinteticos de fronts (DTLZ2/WFG2) expandidos para quatro algoritmos (IVF/SPEA2, SPEA2, NSGA-III, MOEA/D), mantendo criterio de run mediana por IGD.
+- V6 avancou: criterio predefinido formalizado no pipeline (`good: IGD <= Q1`; `bad: IGD >= Q3 e IGD > 0.1`) com persistencia de metadados de selecao (RunID/IGD).
+- V6 integrado ao manuscrito: figura DTLZ4 good vs bad adicionada com referencia explicita a Q1/Q3, RunIDs selecionados e proporcao de runs nos dois regimes.
+- Figura `pareto_fronts.pdf` regenerada com os paineis sinteticos expandidos e legenda/caption alinhadas no manuscrito.
+- V4 (Plano A) executado em modo diagnostico: tabelas suplementares geradas para Spread/IGDp/Spacing, confirmando ausencia de cobertura pareada valida para inferencia IVF/SPEA2 vs SPEA2 no coorte sintetico atual.

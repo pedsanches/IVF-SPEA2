@@ -356,12 +356,20 @@ def make_front_plots(outfile):
         )
         return
 
+    synthetic_algorithms = ["IVFSPEA2", "SPEA2", "NSGAIII", "MOEAD"]
+
     # --- Panel A: DTLZ2 M2 (success, 2D) ---
-    ivf_file = os.path.join(FRONTS_DIR, "DTLZ2_M2_IVFSPEA2_median.csv")
+    dtlz2_files = {
+        algo: os.path.join(FRONTS_DIR, f"DTLZ2_M2_{algo}_median.csv")
+        for algo in synthetic_algorithms
+    }
     pf_file = os.path.join(FRONTS_DIR, "DTLZ2_M2_truePF.csv")
 
     # --- Panel B: WFG2 M3 (failure, 3D) ---
-    wfg_ivf = os.path.join(FRONTS_DIR, "WFG2_M3_IVFSPEA2_median.csv")
+    wfg2_files = {
+        algo: os.path.join(FRONTS_DIR, f"WFG2_M3_{algo}_median.csv")
+        for algo in synthetic_algorithms
+    }
     wfg_pf = os.path.join(FRONTS_DIR, "WFG2_M3_truePF.csv")
 
     # --- Panel C: RWMOP9 M2 (engineering, multi-algo, 2D) ---
@@ -372,9 +380,9 @@ def make_front_plots(outfile):
 
     # Check availability
     panels_available = []
-    if os.path.isfile(ivf_file) and os.path.isfile(pf_file):
+    if os.path.isfile(pf_file) and any(os.path.isfile(f) for f in dtlz2_files.values()):
         panels_available.append("A")
-    if os.path.isfile(wfg_ivf) and os.path.isfile(wfg_pf):
+    if os.path.isfile(wfg_pf) and any(os.path.isfile(f) for f in wfg2_files.values()):
         panels_available.append("B")
     if any(os.path.isfile(f) for f in rwmop_files.values()):
         panels_available.append("C")
@@ -407,24 +415,32 @@ def make_front_plots(outfile):
         panel_idx += 1
 
         pf = pd.read_csv(pf_file)
-        ivf = pd.read_csv(ivf_file)
         ax.scatter(
             pf["f1"], pf["f2"], s=1, c="lightgray", alpha=0.5, label="True PF", zorder=1
         )
-        ax.scatter(
-            ivf["f1"],
-            ivf["f2"],
-            s=8,
-            c=IVF_COLOR,
-            alpha=0.8,
-            label="IVF/SPEA2",
-            zorder=2,
-            edgecolors="none",
-        )
+        for algo in synthetic_algorithms:
+            fpath = dtlz2_files[algo]
+            if not os.path.isfile(fpath):
+                continue
+            data = pd.read_csv(fpath)
+            color = PALETTE_ALL.get(algo, "gray")
+            label = ALGO_DISPLAY.get(algo, algo)
+            s = 9 if algo == "IVFSPEA2" else 7
+            z = 3 if algo == "IVFSPEA2" else 2
+            ax.scatter(
+                data["f1"],
+                data["f2"],
+                s=s,
+                c=color,
+                alpha=0.75,
+                label=label,
+                zorder=z,
+                edgecolors="none",
+            )
         ax.set_xlabel("$f_1$")
         ax.set_ylabel("$f_2$")
         ax.set_title("(a) DTLZ2 ($M\\!=\\!2$) — success", fontsize=8)
-        ax.legend(fontsize=6, loc="upper right", markerscale=1.5, handletextpad=0.3)
+        ax.legend(fontsize=5, loc="upper right", markerscale=1.4, handletextpad=0.3)
 
     # --- Panel B: WFG2 M3 (3D) ---
     if "B" in panels_available:
@@ -435,26 +451,33 @@ def make_front_plots(outfile):
         panel_idx += 1
 
         pf = pd.read_csv(wfg_pf)
-        ivf = pd.read_csv(wfg_ivf)
         ax.scatter(
             pf["f1"], pf["f2"], pf["f3"], s=1, c="lightgray", alpha=0.3, label="True PF"
         )
-        ax.scatter(
-            ivf["f1"],
-            ivf["f2"],
-            ivf["f3"],
-            s=8,
-            c=IVF_COLOR,
-            alpha=0.8,
-            label="IVF/SPEA2",
-            edgecolors="none",
-        )
+        for algo in synthetic_algorithms:
+            fpath = wfg2_files[algo]
+            if not os.path.isfile(fpath):
+                continue
+            data = pd.read_csv(fpath)
+            color = PALETTE_ALL.get(algo, "gray")
+            label = ALGO_DISPLAY.get(algo, algo)
+            s = 8 if algo == "IVFSPEA2" else 6
+            ax.scatter(
+                data["f1"],
+                data["f2"],
+                data["f3"],
+                s=s,
+                c=color,
+                alpha=0.75,
+                label=label,
+                edgecolors="none",
+            )
         ax.set_xlabel("$f_1$", fontsize=6, labelpad=1)
         ax.set_ylabel("$f_2$", fontsize=6, labelpad=1)
         ax.set_zlabel("$f_3$", fontsize=6, labelpad=1)
         ax.tick_params(labelsize=5)
         ax.set_title("(b) WFG2 ($M\\!=\\!3$) — failure", fontsize=8, pad=1)
-        ax.legend(fontsize=5, loc="upper left", markerscale=1.5)
+        ax.legend(fontsize=4.8, loc="upper left", markerscale=1.3)
 
     # --- Panel C: RWMOP9 M2 (multi-algo) ---
     if "C" in panels_available:
