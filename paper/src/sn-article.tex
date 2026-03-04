@@ -473,6 +473,15 @@ To verify that the two host-specific design elements---dissimilar father assignm
 
 \input{../../results/ablation_v2/phase2/phase2_ranking_table.tex}
 
+To make the H1$\times$H2 interaction directly inspectable, Fig.~\ref{fig:ablation-h1h2-interaction} visualizes the pairwise interaction effects estimated in Phase~2. The H1$\times$H2 cell is the strongest positive interaction (+1.04 rank units), while interactions involving H3 are negative, matching the antagonistic patterns reported in the text.
+
+\begin{figure}[t]
+	\centering
+	\includegraphics[width=0.62\linewidth]{../../results/ablation_v2/phase2/phase2_interactions.pdf}
+	\caption{Phase~2 two-factor interaction map on average Friedman rank. Positive values (red) indicate synergy and negative values (blue) indicate antagonism. The H1$\times$H2 term is the strongest positive interaction (+1.04), supporting the promoted configuration (H1+H2).}
+	\label{fig:ablation-h1h2-interaction}
+\end{figure}
+
 \textbf{Phase~3 (Full-Suite Confirmation).} The promoted configuration (H1+H2, i.e., IVF/SPEA2-v2) was validated on all 51 synthetic instances (60 runs, $\mathrm{FE}_{\max}=100{,}000$) against both the v1 baseline and canonical SPEA2. Against v1, v2 shows 0W/50T/1L on IGD (mean $\Delta=+3.0\%$), confirming statistical equivalence with marginal improvement---as expected, since v2 modifies only the father selection and cycle logic. Against SPEA2, v2 achieves 25W/25T/1L on IGD and 28W/21T/2L on HV, consistent with the main results below. The single loss against v1 occurs on WFG1($M{=}2$), where dissimilar-father selection shifts crossover bias in a geometry-dependent direction.
 
 \subsection{Primary Comparison: IVF/SPEA2 vs.\ SPEA2}\label{subsec:results-spea2}
@@ -510,6 +519,15 @@ HV per-instance tables are provided as secondary evidence in Appendix (Tables~\r
 
 
 \subsection{Detailed Results Across Benchmark Suites}\label{subsec:results-detailed}
+As an exploratory global view across all nine algorithms, we computed per-instance median-IGD ranks and averaged them within each objective-count group. The corresponding Friedman omnibus tests are significant for both groups ($M=2$: $\chi^2=98.64$, $p=8.10\times10^{-18}$, Kendall's $W=0.44$; $M=3$: $\chi^2=91.87$, $p=1.94\times10^{-16}$, $W=0.50$), indicating non-random rank separation. Fig.~\ref{fig:friedman-rank} shows the resulting average-rank profiles: IVF/SPEA2 is ranked second for $M=2$ (3.11), slightly behind NSGA-III (2.93), and first for $M=3$ (2.22), ahead of AGE-MOEA-II (3.43) and SPEA2 (3.61). Consistent with the statistical protocol in Section~\ref{subsec:stats}, this ranking is used for navigation and positioning only; primary claims remain pairwise IVF/SPEA2-versus-SPEA2.
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.92\textwidth]{../figures/friedman_avg_rank_igd.pdf}
+	\caption{Exploratory Friedman-style global ranking based on IGD. For each instance, algorithms are ranked by median IGD (lower is better), and ranks are averaged across instances separately for $M=2$ and $M=3$. Error bars show the standard deviation of per-instance ranks. This visualization supports comparative navigation and does not replace the primary pairwise inference protocol.}
+	\label{fig:friedman-rank}
+\end{figure*}
+
 Tables~\ref{tab:igd_m2_detailed} and~\ref{tab:igd_m3_detailed} present per-instance median IGD values across all nine algorithms. Significance symbols follow unadjusted Wilcoxon rank-sum tests ($p < 0.05$) from IVF/SPEA2's perspective.
 
 In the bi-objective setting (Table~\ref{tab:igd_m2_detailed}), IVF/SPEA2 wins on all five ZDT instances (5/0/0) and all seven DTLZ instances (7/0/0). On WFG, the record is 4/3/2, with losses concentrated on WFG2, WFG3, and WFG9, all involving disconnected or irregular front structures where IVF-generated offspring density can interact adversely with truncation. On MaF, the record is 7/0/0, indicating that the tested degenerate front geometries at $M=2$ do not impede IVF/SPEA2.
@@ -535,7 +553,7 @@ Figs.~\ref{fig:a12-m2} and~\ref{fig:a12-m3} complement the tabulated medians wit
 
 \FloatBarrier
 \subsection{Engineering Benchmarks: RWMOP Suite}\label{subsec:engineering}
-To strengthen external validation beyond a single engineering case, we evaluate IVF/SPEA2 on three constrained real-world RWMOP problems from PlatEMO: the bi-objective problems RWMOP9 and RWMOP21, and the tri-objective problem RWMOP8. The selection follows the pre-defined protocol in Section~\ref{subsec:engineering-selection}, ensuring meaningful common-run coverage under identical budgets.
+To strengthen external validation beyond a single engineering case, we evaluate IVF/SPEA2 on three constrained real-world RWMOP problems from PlatEMO: the bi-objective problems RWMOP9 and RWMOP21, and the tri-objective problem RWMOP8. The selection follows the pre-defined protocol in Section~\ref{subsec:engineering-selection}, ensuring meaningful common-run coverage under identical budgets. The selected cases cover distinct design contexts: RWMOP9 is a four-bar plane truss trade-off between structural mass and deflection, RWMOP21 models high-speed-train crash-energy management under safety constraints, and RWMOP8 is a car side-impact design problem with three objectives balancing weight, intrusion, and structural response.
 
 Following the robust post-processing protocol, IGD is recomputed against an empirical non-dominated reference front per problem, built from all algorithms and runs, and HV is computed with each problem reference point. We use strict common-run matching with 60 runs per algorithm and $N=100$, $\mathrm{FE}_{\max}=100{,}000$. This engineering track is executed independently from the synthetic submission runs, with 60 dedicated runs per algorithm and problem.\footnote{Engineering-suite scripts and data paths are documented in the code repository (see Code Availability).} Not all algorithms produce valid metric values on every problem: on RWMOP8, SPEA2+SDE yields valid IGD/HV in only 18 of 60 runs due to low feasibility, and MOEA/D produces zero feasible runs, excluding it from statistical comparison on that instance.
 
@@ -557,6 +575,15 @@ Table~\ref{tab:engineering} summarizes pairwise signs against IVF/SPEA2 across t
 	\smallskip
 	\noindent\textsuperscript{b} MOEA/D excluded (0/60 valid runs); SPEA2+SDE compared on 18/60 valid runs only, reducing statistical power for that pairwise test. Results on RWMOP8 should be interpreted with caution due to heterogeneous feasibility rates across algorithms.
 \end{table}
+
+To expose indicator magnitude and dispersion together with feasibility coverage, Fig.~\ref{fig:engineering-profiles} reports median and IQR for each algorithm/problem under both IGD and HV, with explicit valid-run annotations ($n$). The profile confirms full coverage ($n=60$) on RWMOP9 and RWMOP21, and heterogeneous coverage on RWMOP8 (SPEA2+SDE: $n=18$; MOEA/D: $n=0$).
+
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.94\textwidth]{../figures/engineering_metric_profiles.pdf}
+	\caption{Engineering-suite metric profiles with explicit valid-run counts. Each point is the median over valid runs; whiskers show the interquartile interval ($Q_1$--$Q_3$); labels indicate valid sample size ($n$) per algorithm. Left column: IGD (log scale). Right column: HV. The visualization makes coverage asymmetry explicit, especially on RWMOP8 where MOEA/D has no valid runs and SPEA2+SDE has partial coverage ($n=18$).}
+	\label{fig:engineering-profiles}
+\end{figure*}
 
 The IGD--HV discordance on RWMOP9 illustrates a convergence--spread trade-off between indicators. IVF/SPEA2 dominates all baselines under IGD but loses three HV comparisons---against NSGA-III, AGE-MOEA-II, and AR-MOEA---showing that algorithm ranking can change with the selected indicator even on the same instance. A mechanistic explanation is provided in Section~\ref{subsec:discussion-mechanism}.
 
