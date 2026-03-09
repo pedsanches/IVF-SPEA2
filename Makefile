@@ -2,6 +2,8 @@
 # IVF-SPEA2 Project Makefile
 # ============================================
 
+SHELL := /bin/bash
+
 PYTHON     := python3
 PIP        := pip3
 PYTEST     := python3 -m pytest
@@ -9,7 +11,7 @@ MATLAB     := matlab -batch
 VENV_DIR   := .venv
 ACTIVATE   := source $(VENV_DIR)/bin/activate
 
-.PHONY: help setup test test-matlab test-python analysis paper clean
+.PHONY: help setup test test-matlab test-python analysis analysis-benchmark-figures paper clean
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -36,6 +38,9 @@ test-python: ## Run Python tests with pytest
 
 analysis: ## Generate analysis plots from processed data
 	$(ACTIVATE) && $(PYTHON) src/python/analysis/script.py
+
+analysis-benchmark-figures: ## Generate 5 benchmark figures (IGD/HV)
+	$(ACTIVATE) && $(PYTHON) src/python/analysis/generate_ivf_benchmark_five_figures.py
 
 # ---- Paper ----
 

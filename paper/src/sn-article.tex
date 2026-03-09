@@ -97,7 +97,7 @@
 
 \begin{document}
 
-\title[IVF/SPEA2]{Budget-Controlled IVF/SPEA2: Dissimilar-Father Assignment and Collective Cycling for Multiobjective Optimization}
+\title[IVF/SPEA2]{Budget-Controlled IVF/SPEA2: Dissimilar-Father Selection and Collective Cycling for Multiobjective Optimization}
 
 %%=============================================================%%
 %% GivenName	-> \fnm{Joergen W.}
@@ -110,22 +110,18 @@
 
 \author*[1]{\fnm{Pedro Sanches} \sur{Zambrano}}\email{pedrosanches@discente.ufg.br}
 
-\author[1]{\fnm{Eduardo F. S.}}
-\equalcont{Co-advisor.}
+\author[1]{\fnm{Eduardo Faria} \spfx{de} \sur{Souza}}
 
-\author[1]{\fnm{Altino D.}}
-\equalcont{Co-advisor.}
+\author[1]{\fnm{Altino} \sur{Dantas}}
 
-\author[1]{\fnm{S\'avio M. S.}}
-\equalcont{Co-advisor.}
+\author[1]{\fnm{S\'avio Menezes} \sur{Sampaio}}
 
 \author[1]{\fnm{Celso G.} \sur{Camilo-Junior}}
-\equalcont{Advisor/Professor.}
 
 \affil*[1]{\orgdiv{Institute of Informatics}, \orgname{Federal University of Goi\'as}, \orgaddress{\street{Avenida Esperan\c{c}a, s/n, Campus Samambaia}, \city{Goi\^ania}, \postcode{74690-900}, \state{GO}, \country{Brazil}}}
 
 \abstract{%
-	SPEA2 remains a widely used baseline in multiobjective optimization, but its density-based truncation can suppress locally intensified offspring. We propose IVF/SPEA2, a budget-controlled memetic hybrid that integrates an IVF phase into SPEA2 while preserving fixed evaluation budgets. The method uses two host-specific mechanisms: dissimilar-father assignment per mother to increase crossover diversity, and collective cycle continuation, where IVF cycles proceed only when mean population fitness improves after selection. A three-phase tuning pipeline on 12 representative problems defines the default configuration, which is then evaluated on 39 out-of-sample instances. Across 51 synthetic benchmarks (ZDT, DTLZ, WFG, MaF) and three engineering RWMOP problems, with 60 runs per configuration, IVF/SPEA2 significantly outperforms canonical SPEA2 in IGD on 23/28 bi-objective and 18/23 tri-objective cases; after Holm--Bonferroni correction, results are 22/3/3 and 15/1/7 (win/loss/tie). HV analyses reinforce this pattern. Gains are strongest on regular Pareto-front geometries, while disconnected or irregular fronts reduce benefits due to adverse interactions between IVF-generated density and SPEA2 truncation.%
+	SPEA2 remains a relevant baseline in multiobjective optimization, but its density-based truncation can suppress offspring created by local intensification. We propose IVF/SPEA2, a budget-controlled memetic hybrid that inserts an IVF phase into SPEA2 without changing the per-generation evaluation budget. The method introduces two host-specific mechanisms: dissimilar-father selection, in which each mother independently selects a father from a high-fitness pool using objective-space distance and fitness tournament, and collective cycle continuation, in which additional IVF cycles are executed only when mean population fitness improves after environmental selection. A three-phase tuning pipeline on 12 representative problems defines the default configuration, which is then evaluated primarily on 39 out-of-sample synthetic instances and secondarily on the full 51-instance synthetic benchmark set (ZDT, DTLZ, WFG, MaF), plus three engineering RWMOP problems. Against canonical SPEA2 over 60 runs per configuration, IVF/SPEA2 records IGD win/loss/tie counts of 20/2/2 on bi-objective and 13/0/2 on tri-objective out-of-sample instances; after Holm--Bonferroni correction, these counts remain 19/2/3 and 12/0/3. Full-suite results are 23/3/2 and 18/1/4 before correction. Gains concentrate on regular Pareto-front geometries, whereas disconnected or irregular fronts reduce or reverse the benefit because IVF-generated density interacts adversely with SPEA2 truncation. These results position IVF/SPEA2 as a host-specific memetic enhancement for moderate objective counts rather than a universally superior replacement.%
 }
 
 \keywords{memetic computing, SPEA2, in vitro fertilization, multiobjective optimization, Pareto front}
@@ -134,19 +130,19 @@
 
 \section{Introduction}\label{sec1}
 
-Multiobjective Optimization Problems (MOPs) require approximating the Pareto front, i.e., the set of non-dominated trade-off solutions among conflicting objectives. Evolutionary Multiobjective Algorithms (MOEAs) such as NSGA-II \cite{deb2002fast}, MOEA/D \cite{zhang2007moead}, and SPEA2 \cite{zitzler2001spea2} are the dominant class of methods for this task \cite{zhou2011multiobjective}. Among them, SPEA2 combines elitist archiving with dominance-based fitness assignment and nearest-neighbor density estimation to balance convergence and diversity. Despite its age, SPEA2 remains widely adopted as a baseline in both academic benchmarks and applied optimization, motivating continued research into principled extensions.
+Multiobjective Optimization Problems (MOPs) require approximating the Pareto front, i.e., the set of non-dominated trade-off solutions among conflicting objectives. Evolutionary Multiobjective Algorithms (MOEAs) such as NSGA-II \cite{deb2002fast}, MOEA/D \cite{zhang2007moead}, and SPEA2 \cite{zitzler2001spea2} are the dominant class of methods for this task \cite{zhou2011multiobjective}. Among them, SPEA2 remains especially relevant as both a baseline and a host for principled hybridization because it combines elitist archiving, dominance-based fitness assignment, and nearest-neighbor density estimation in a compact selection framework.
 
 However, SPEA2’s density-aware selection can hinder performance on problems with multimodality, deceptive landscapes, or complex Pareto front geometries. Density pressure may penalize locally promising regions, leading to slow convergence or premature stagnation \cite{zitzler2004performance, knowles2003properties}. As the number of objectives grows, this effect is further amplified, since nearly all solutions become non-dominated and density estimation becomes the primary selection driver \cite{ishibuchi2008evolutionary, li2015many}. These limitations have motivated hybridizations and alternative diversity-preservation strategies \cite{bosman2003balance, li2014shift}. The present study focuses on the bi-objective ($M=2$) and tri-objective ($M=3$) settings, where dominance-based selection still provides meaningful pressure but density-induced stagnation remains a practical concern.
 
-Memetic algorithms offer a natural framework for addressing such limitations by integrating intensification mechanisms into evolutionary search. The In Vitro Fertilization (IVF) procedure is a biologically inspired population-based intensification method \cite{camilo-junior2011} that has been successfully coupled with different MOEAs, including NSGA-II \cite{sampaio2017ivf} and NSGA-III \cite{Sampaio2024}. However, coupling IVF to SPEA2 raises a specific design challenge: offspring generated by local intensification may be systematically penalized by SPEA2’s density-based fitness, potentially negating the intended benefits.
+Memetic algorithms offer a natural framework for addressing such limitations by integrating intensification mechanisms into evolutionary search. The In Vitro Fertilization (IVF) procedure is a biologically inspired population-based intensification method \cite{camilo-junior2011} that has been successfully coupled with different MOEAs, including NSGA-II \cite{sampaio2017ivf} and NSGA-III \cite{Sampaio2024}. However, coupling IVF to SPEA2 raises a sharper design question than in crowding- or reference-based hosts: offspring generated by local intensification may be systematically penalized by SPEA2’s density-based fitness and truncation, potentially negating the intended benefit.
 
-This paper presents IVF/SPEA2, a controlled hybridization that addresses this challenge through two mechanisms: a dissimilar-father selection strategy that promotes genetic diversity per mother, and a collective cycle continuation criterion that conditions IVF activation on population-level fitness improvement rather than individual offspring quality. The coupling is budget-controlled and aligned with SPEA2’s archiving logic, making the hybridization mechanistically non-trivial: the interaction between IVF-generated offspring density and SPEA2’s truncation mechanism determines whether intensification yields net gains or net losses, depending on front geometry, as analyzed in Section~\ref{subsec:discussion-mechanism}. The central hypothesis is that controlled IVF intensification improves SPEA2 on problems whose regular Pareto front geometry allows IVF offspring to survive density-based truncation, while gains diminish or vanish on landscapes where IVF-generated density clusters interact adversely with SPEA2’s archiving mechanism.
+This paper presents IVF/SPEA2, a controlled hybridization that addresses this challenge through two mechanisms: a dissimilar-father selection strategy that promotes father diversity across mothers, and a collective cycle continuation criterion that conditions IVF activation on population-level fitness improvement rather than individual offspring quality. The coupling is budget-controlled and aligned with SPEA2’s archiving logic, making the hybridization mechanistically non-trivial: the interaction between IVF-generated offspring density and SPEA2’s truncation mechanism determines whether intensification yields net gains or net losses, depending on front geometry, as analyzed in Section~\ref{subsec:discussion-mechanism}. The central hypothesis is that controlled IVF intensification improves SPEA2 on problems whose regular Pareto-front geometry allows IVF offspring to survive density-based truncation, while gains diminish or vanish on landscapes where IVF-generated density clusters interact adversely with SPEA2’s archiving mechanism.
 
 The contributions of this paper are threefold:
 \begin{enumerate}
-	\item \textbf{Method}: a host-specific IVF/SPEA2 coupling that aligns local intensification with SPEA2's strength-plus-density archive dynamics through dissimilar-father assignment and collective cycle continuation under a fixed per-generation budget.
-	\item \textbf{Evidence}: a broad empirical evaluation on 51 synthetic instances across ZDT, DTLZ, WFG, and MaF suites, plus 3 RWMOP engineering instances, against eight baselines, explicitly reporting wins, failures, and multiplicity-aware statistics.
-	\item \textbf{Protocol}: a three-phase tuning pipeline with explicit separation between tuning-informed evidence on the FULL12 subset and out-of-sample confirmatory evidence.
+	\item \textbf{Method}: a host-specific IVF/SPEA2 coupling that aligns local intensification with SPEA2's strength-plus-density archive dynamics through dissimilar-father selection and collective cycle continuation under a fixed per-generation budget.
+	\item \textbf{Evidence}: a broad empirical evaluation on 51 synthetic instances across ZDT, DTLZ, WFG, and MaF suites, plus 3 RWMOP engineering instances, against eight baselines, with effect sizes, multiplicity-aware statistics, and explicit reporting of failures as well as wins.
+	\item \textbf{Protocol}: a three-phase tuning pipeline that separates tuning-informed evidence on the FULL12 subset from out-of-sample evidence on 39 unseen synthetic instances, which serve as the primary generalization check.
 \end{enumerate}
 
 \section{Related Work}\label{sec:related}
@@ -163,40 +159,14 @@ Recent baselines originally designed for higher-dimensional objective spaces and
 \subsection{The IVF procedure and IVF-based hybridizations}\label{subsec:rw-ivf}
 The IVF method was introduced as a modular auxiliary procedure with three stages, namely collection, genetic manipulation, and transfer, and with AR/EAR operator families to tune exploration-intensification balance \cite{camilo-junior2011}. Subsequent MOEA couplings reported problem-dependent gains. IVF/NSGA-II showed statistically significant improvements on challenging ZDT instances (notably ZDT4, ZDT5, and ZDT6) while remaining competitive on easier cases \cite{sampaio2017ivf}. IVF/GDE3 reported consistent hypervolume gains on most tested continuous ZDT instances, with strongest effects on ZDT1--ZDT3 and ZDT6 \cite{sampaio2019ivf}. In higher-dimensional objective settings, IVF/NSGA-III outperformed canonical NSGA-III on most DTLZ configurations; under a 10\% IVF budget and collection near 10\% of the population, 6 of 8 problem/objective combinations were significantly better (Wilcoxon, $p<0.05$) \cite{Sampaio2024}. Overall, prior IVF evidence indicates that benefits are tangible but highly host-dependent. However, no prior study has investigated IVF coupled to SPEA2 under a fixed per-generation evaluation budget while explicitly preserving SPEA2's joint strength-plus-density archive dynamics. This unresolved coupling issue defines the specific literature gap addressed in this paper.
 
-\iffalse
-	Table~\ref{tab:rw-comparison} summarizes representative studies across three strands relevant to this gap: memetic MOO foundations, density/mating refinements, and IVF-based couplings.
-
-	\begin{table*}[t]
-		\centering
-		\caption{Representative evidence related to memetic coupling, density/mating refinements, and IVF-based hybridizations in MOEAs.}
-		\label{tab:rw-comparison}
-		\small
-		\begin{tabularx}{\textwidth}{@{}p{2.5cm}p{2.8cm}p{3.4cm}X@{}}
-			\toprule
-			Study                              & Host MOEA / strategy                    & Benchmark and indicator(s)                       & Main finding                                                                                                    \\
-			\midrule
-			MOGLS \cite{ishibuchi1998multi}    & GA + local search                       & Flowshop scheduling; Pareto comparison           & Early evidence that memetic local intensification can improve convergence-quality trade-offs in MOO.            \\
-			M-PAES \cite{knowles2000memetic}   & PAES + local search                     & Multi-objective tests; Pareto archive assessment & Archive-based memetic search improves approximation quality relative to non-memetic baselines.                  \\
-			SDE \cite{li2014shift}             & Shift-based density in Pareto methods   & Many-objective tests; density discrimination     & Improves selection pressure when dominance becomes less discriminative in many-objective settings.              \\
-			AMS-SPEA2 \cite{WangDu2024SPEA2}   & SPEA2 + adaptive mutation               & Multi-objective web service composition tests    & Reports improved composition quality relative to baseline SPEA2 in tested service-composition instances.        \\
-			EMSEA \cite{Lu2025}                & Elite + neighborhood mating restriction & Complex Pareto-set/front instances               & Combined mating strategies improve offspring quality and outperform representative MOEAs on tested problems.    \\
-			DRL-MA \cite{ZhangLiGong2024DRLMA} & Deep RL + memetic search                & Energy-aware flexible job shop with multi-AGV    & Learning-guided intensification improves scheduling quality-energy trade-offs in the tested industrial setting. \\
-			IVF/NSGA-II \cite{sampaio2017ivf}  & NSGA-II + IVF                           & ZDT; IGD + Wilcoxon                              & Significant gains on difficult instances (notably ZDT4--ZDT6), while remaining competitive on easier cases.     \\
-			IVF/GDE3 \cite{sampaio2019ivf}     & GDE3 + IVF                              & ZDT (continuous); HV + Wilcoxon                  & Faster convergence and higher HV on most tested instances, with parameter-dependent effects.                    \\
-			IVF/NSGA-III \cite{Sampaio2024}    & NSGA-III + IVF                          & DTLZ; IGD + Wilcoxon                             & Significant gains in 6/8 problem-objective settings under a fixed 10\% IVF budget.                              \\
-			\bottomrule
-		\end{tabularx}
-	\end{table*}
-\fi
-
 
 \section{Proposed IVF/SPEA2 Method}\label{sec:method}
 
-This section defines IVF/SPEA2 as a budget-controlled coupling of IVF and SPEA2. We follow the standard IVF three-stage structure---collection, genetic manipulation, and transfer---from prior IVF literature \cite{camilo-junior2011, sampaio2017ivf, sampaio2019ivf, Sampaio2024}, and focus on the SPEA2-specific adaptations required to preserve archive dynamics under a fixed evaluation budget. Fig.~\ref{fig:flow} summarizes the operational flow.
+This section defines IVF/SPEA2 as a budget-controlled coupling of IVF and SPEA2. We follow the standard IVF three-stage structure---collection, genetic manipulation, and transfer---from prior IVF literature \cite{camilo-junior2011, sampaio2017ivf, sampaio2019ivf, Sampaio2024}, and focus on the SPEA2-specific control rules required to preserve archive behavior under a fixed evaluation budget. Fig.~\ref{fig:flow} summarizes the operational flow.
 
-The version of IVF/SPEA2 described here incorporates two design improvements over the initial coupling: (i)~\emph{dissimilar father} assignment, where each mother receives a distinct father selected by objective-space distance with fitness tournament; and (ii)~a \emph{collective cycle continuation criterion} that conditions IVF activation on mean population fitness improvement rather than individual offspring quality. These mechanisms are detailed in Section~\ref{subsec:ivf-operator}.\footnote{The implementation corresponds to class \texttt{IVFSPEA2V2} in PlatEMO (see Code Availability).}
+The version of IVF/SPEA2 described here incorporates two design improvements over the initial coupling: (i)~\emph{dissimilar-father selection}, in which each mother independently selects a father from a high-fitness pool using objective-space distance followed by fitness tournament; and (ii)~a \emph{collective cycle continuation criterion} that conditions IVF activation on mean population fitness improvement rather than individual offspring quality. The first rule promotes father diversity across mothers but does not impose one-to-one father usage within a cycle. These mechanisms are detailed in Section~\ref{subsec:ivf-operator}.\footnote{The implementation corresponds to class \texttt{IVFSPEA2V2} in PlatEMO (see Code Availability).}
 
-Relative to prior NSGA-family couplings---IVF/NSGA-II and IVF/NSGA-III \cite{sampaio2017ivf, Sampaio2024}---IVF/SPEA2 is explicitly host-specific in two ways. First, IVF continuation is evaluated against SPEA2 fitness after environmental selection, which applies the strength-plus-density archive logic. Second, IVF usage is per-generation budget-accounted: $F_{\text{IVF}}$ is deducted from host offspring generation, preserving a fixed evaluation budget at every generation.
+Relative to prior NSGA-family couplings---IVF/NSGA-II and IVF/NSGA-III \cite{sampaio2017ivf, Sampaio2024}---IVF/SPEA2 is explicitly host-specific in two ways. First, IVF continuation is evaluated against SPEA2 fitness after environmental selection, which applies the strength-plus-density archive logic. Second, IVF usage is budget-accounted on a per-generation basis: the evaluations consumed by IVF are deducted from the canonical SPEA2 offspring quota, preserving a fixed evaluation budget at every generation.
 
 \begin{figure*}[t]
 	\centering
@@ -212,40 +182,39 @@ IVF operators include Assisted Recombination (AR) and its Exploratory AR variant
 
 In all experiments, EAR-PA applies polynomial mutation ($\eta_m=20$) to a fraction $m=0.3$ of mothers and perturbs a fraction $v=0.1$ of decision variables per mutated mother. Within each activated generation, the IVF cycle proceeds as follows:
 \begin{enumerate}
-	\item \textbf{Collection.} Sort by SPEA2 fitness $F(i)$ and set $n_p=\max(\lceil cN\rceil,M+1)$. The top-$n_p$ individuals form the mother set. The father pool is the top $\lfloor N/2\rfloor$ by fitness. Each mother receives a different father selected by objective-space dissimilarity: the top-$K$ most distant candidates are identified ($K=\min(3,|\text{pool}|)$), and the final father is chosen by binary tournament on fitness.
+	\item \textbf{Collection.} Sort by SPEA2 fitness $F(i)$ and set $n_p=\max(\lceil cN\rceil,M+1)$. The top-$n_p$ individuals form the mother set. The father pool is the top $\lfloor N/2\rfloor$ by fitness. For each mother, objective-space distances to the current father pool are computed, the top-$K$ most distant non-self candidates are identified ($K=\min(3,|\text{pool}|)$), and the final father is chosen by binary tournament on fitness.
 	\item \textbf{Recombination.} Mutate $\lceil m n_p\rceil$ mothers (EAR-PA), perturbing $\lceil vD\rceil$ variables per selected mother. Then recombine each mother with its assigned father using Simulated Binary Crossover (SBX) with $p_c=1$ and $\eta_c=20$ and evaluate one offspring per mother.
 	\item \textbf{Selection and cycling.} Merge offspring with the current population and apply environmental selection to restore size $N$. Start a new IVF cycle only if mean SPEA2 fitness improves, i.e., $\bar{F}_{\text{after}} < \bar{F}_{\text{before}}$.
 	\item \textbf{Budget adjustment.} If IVF consumes $F_{\text{IVF}}$ evaluations, the host generates $N-F_{\text{IVF}}$ offspring with standard SPEA2 variation, keeping exactly $N$ evaluations per generation.
 \end{enumerate}
 
-Self-recombination is prevented by excluding each mother from its father candidate set. No explicit deduplication is applied; duplicate solutions are naturally penalized by SPEA2's density term. Algorithm~\ref{alg:ivf-spea2} presents the complete pseudocode, detailing the activation trigger, the per-generation budget control, and the collective stopping criterion.
+Self-recombination is prevented by excluding each mother from its father candidate set. No explicit deduplication or one-to-one father matching is enforced; duplicate or overly concentrated solutions are handled indirectly by SPEA2's density term. Algorithm~\ref{alg:ivf-spea2} presents the complete pseudocode, detailing the activation trigger, the per-generation budget control, and the collective stopping criterion.
 
 \begin{algorithm}[!htbp]
 	\caption{IVF/SPEA2 under a fixed function evaluation budget}\label{alg:ivf-spea2}
 	\small
 	\begin{algorithmic}[1]
-		\Require Population size $N$, archive size $\bar{N}$ ($\bar{N}=N$), max evaluations $FE_{\max}$, execution rate $r$, collection size $c$, max IVF cycles $\ell$, IVF operator (EAR-PA), mother mutation fraction $m$, variable mutation fraction $v$
+		\Require Population size $N$, objective count $n_{\text{obj}}$, decision dimension $D$, max evaluations $FE_{\max}$, execution rate $r$, collection size $c$, max IVF cycles $\ell$, mother mutation fraction $m$, variable mutation fraction $v$
 		\State Initialize population $P_0$ with $N$ solutions; evaluate; $FE \gets N$; $FE_{\text{IVF}} \gets 0$
-		\State Initialize archive $\bar{P}_0 \gets \emptyset$
 		\While{$FE < FE_{\max}$}
-		\State Compute SPEA2 fitness on $P_t \cup \bar{P}_t$; update archive $\bar{P}_{t+1}$ via environmental selection and truncation
-		\State $n_{\text{ivf}} \gets 0$; $O \gets \emptyset$
+		\State Compute SPEA2 fitness on the current population $P_t$
+		\State $n_{\text{ivf}} \gets 0$
 		\If{$FE_{\text{IVF}} \le r \cdot FE$} \Comment{Activation trigger: cumulative IVF budget not exceeded}
-		\State Sort $P_t \cup \bar{P}_{t+1}$ by SPEA2 fitness $F(i)$ in ascending order
-		\State Set $n_p \gets \max(\lceil c\cdot N\rceil, M+1)$; Mothers $\gets$ top-$n_p$ individuals
+		\State Sort $P_t$ by SPEA2 fitness $F(i)$ in ascending order
+		\State Set $n_p \gets \max(\lceil c\cdot N\rceil, n_{\text{obj}}+1)$; Mothers $\gets$ top-$n_p$ individuals
 		\State Father pool $\gets$ top-$\lfloor N/2 \rfloor$ individuals by fitness
 		\State Apply polynomial mutation ($\eta_m=20$) to the $\lceil m \cdot n_p \rceil$ lowest-ranked mothers, perturbing $\lceil v \cdot D \rceil$ variables each \Comment{EAR-PA}
 		\For{$\text{cycle} = 1$ \textbf{to} $\ell$}
 		\If{$n_{\text{ivf}} + |$Mothers$| > N$} \textbf{break} \Comment{Per-generation budget}
 		\EndIf
 		\State $\bar{F}_{\text{before}} \gets$ mean fitness of current population
-		\For{each mother $\mathbf{m}_i$ in Mothers} \Comment{Dissimilar father per mother}
+		\For{each mother $\mathbf{m}_i$ in Mothers} \Comment{Father chosen independently per mother}
 		\State Compute Euclidean distances in objective space from $\mathbf{m}_i$ to all father-pool candidates (excluding self)
 		\State Select top-$K$ ($K{=}\min(3,|\text{pool}|)$) most distant; binary tournament by fitness $\to$ father$_i$
 		\State Cross $\mathbf{m}_i$ with father$_i$ via SBX ($\eta_c{=}20$, $p_c{=}1$); evaluate offspring
 		\EndFor
 		\State $FE \gets FE + |$Mothers$|$; $FE_{\text{IVF}} \gets FE_{\text{IVF}} + |$Mothers$|$; $n_{\text{ivf}} \gets n_{\text{ivf}} + |$Mothers$|$
-		\State Combine offspring with population; apply environmental selection to restore size $N$
+		\State Set $P_t \gets \mathrm{EnvironmentalSelection}(P_t \cup O_{\text{ivf}}, N)$
 		\State $\bar{F}_{\text{after}} \gets$ mean fitness of updated population
 		\If{$\bar{F}_{\text{after}} < \bar{F}_{\text{before}}$} \Comment{Collective improvement}
 		\State Update father pool from new population ranking
@@ -255,12 +224,15 @@ Self-recombination is prevented by excluding each mother from its father candida
 		\EndFor
 		\EndIf
 		\If{$n_{\text{ivf}} < N$}
-		\State Generate $N-n_{\text{ivf}}$ offspring using standard SPEA2 variation; evaluate; $FE \gets FE + (N-n_{\text{ivf}})$
+		\State Generate $N-n_{\text{ivf}}$ offspring using standard SPEA2 variation from $P_t$; evaluate; $FE \gets FE + (N-n_{\text{ivf}})$
+		\State Set $P_{t+1} \gets \mathrm{EnvironmentalSelection}(P_t \cup O_{\text{host}}, N)$
+		\Else
+		\State Set $P_{t+1} \gets P_t$
 		\EndIf
-		\State Set $P_{t+1}$ from the evaluated offspring set of size $N$
+		\State Set $P_t \gets P_{t+1}$
 		\State $t \gets t+1$
 		\EndWhile
-		\State \Return Final archive $\bar{P}_{t}$
+		\State \Return Final population/archive approximation $P_t$
 	\end{algorithmic}
 \end{algorithm}
 
@@ -296,7 +268,7 @@ is the raw dominance component, and
 \]
 is the density component based on the $k$-th nearest-neighbor distance.
 
-To align IVF with this archive logic, IVF/SPEA2 uses two host-specific rules. First, father assignment is \emph{dissimilar per mother} (Section~\ref{subsec:ivf-operator}), increasing crossover diversity while retaining fitness pressure through tournament selection. Second, cycle continuation is \emph{collective}: IVF continues only when mean population fitness decreases after selection ($\bar{F}_{\text{after}}<\bar{F}_{\text{before}}$). This avoids stopping on the basis of a single offspring and preserves cycles that improve the population as a whole.
+To align IVF with this archive logic, IVF/SPEA2 uses two host-specific rules. First, father selection is \emph{dissimilar per mother} (Section~\ref{subsec:ivf-operator}): each mother chooses a father independently from the top-fitness pool using objective-space dissimilarity and fitness tournament. This increases crossover diversity while retaining explicit fitness pressure, without imposing one-to-one father usage. Second, cycle continuation is \emph{collective}: IVF continues only when mean population fitness decreases after selection ($\bar{F}_{\text{after}}<\bar{F}_{\text{before}}$). This avoids stopping on the basis of a single offspring and preserves cycles that improve the population as a whole.
 
 
 \section{Experimental Setup}\label{sec:setup}
@@ -306,10 +278,10 @@ Experiments were conducted using the PlatEMO platform \cite{platemo} in MATLAB t
 
 The baseline set was chosen to cover complementary MOEA families relevant to our research question: host-centered SPEA2 variants (SPEA2, MFO-SPEA2, SPEA2+SDE), canonical Pareto/decomposition methods (NSGA-II, NSGA-III, MOEA/D), and modern adaptive geometry/reference approaches (AGE-MOEA-II, AR-MOEA).\footnote{AGE-MOEA-II and AR-MOEA results were obtained from dedicated benchmark runs covering all 51 instances with 60 runs each under the same population size and evaluation budget as the other algorithms.}
 
-For the IVF module in IVF/SPEA2, the genetic-manipulation stage follows an EAR-PA-style configuration. In \texttt{IVFSPEA2V2}, this is not exposed as a separate operator selector; it emerges from setting \texttt{EARN}=0 together with the mother-mutation fraction $m$ and variable-mutation fraction $v$. Its default parameterization in PlatEMO (\texttt{IVFSPEA2V2}), obtained through the systematic tuning pipeline described in Section~\ref{subsec:sensitivity}, is $c = 0.12$, $r = 0.225$, $\ell = 2$, $m = 0.3$, and $v = 0.1$. Table~\ref{tab:params} lists the exposed algorithm parameters used in the experiments, including parameters kept at default values, and reports the PlatEMO version for reproducibility.
+For the IVF module in IVF/SPEA2, the genetic-manipulation stage follows an EAR-PA-style configuration. In \texttt{IVFSPEA2V2}, this is not exposed as a separate operator selector; it emerges from setting \texttt{EARN}=0 together with the mother-mutation fraction $m$ and variable-mutation fraction $v$. Its default parameterization in PlatEMO (\texttt{IVFSPEA2V2}), obtained through the tuning pipeline described in Section~\ref{subsec:sensitivity}, is $c = 0.12$, $r = 0.225$, $\ell = 2$, $m = 0.3$, and $v = 0.1$. Table~\ref{tab:params} lists the parameter settings used in the experiments and makes the few implementation-specific exceptions explicit.
 
 \begin{table*}[!htbp]
-	\caption{Complete parameter list used in the experiments (PlatEMO version 24.2.0.2923080). All algorithm-level values reported below are the default values of the corresponding PlatEMO implementations.}\label{tab:params}
+	\caption{Parameter settings used in the experiments (PlatEMO version 24.2.0.2923080). Shared settings are listed in the first block. NSGA-III and MOEA/D are the only exceptions to the fixed population size of 100 because their PlatEMO implementations synchronize $N$ with the number of reference points or weight vectors. Unless noted otherwise, all values are the default values of the corresponding PlatEMO implementations.}\label{tab:params}
 	\centering
 	\small
 	\renewcommand{\arraystretch}{1.05}
@@ -317,7 +289,7 @@ For the IVF module in IVF/SPEA2, the genetic-manipulation stage follows an EAR-P
 		\toprule
 		Algorithm          & Parameter                                      & Value                                                      \\
 		\midrule
-		All algorithms     & Population size $N$                            & 100                                                        \\
+		All algorithms     & Population size $N$ (fixed-population cases)   & 100                                                        \\
 		                   & Evaluation budget $FE_{\max}$                  & 100{,}000                                                  \\
 		                   & Independent runs                               & 60                                                         \\
 		                   & Mating selection                               & Binary tournament (size 2)                                 \\
@@ -389,7 +361,7 @@ IGD was selected as the primary indicator because it enables consistent per-inst
 
 \textbf{Primary endpoint.} IGD is the pre-specified primary performance indicator. All primary inferential claims, including multiplicity-corrected win/loss/tie summaries, are based on IGD. HV is treated as a secondary indicator: when reported, it is analyzed as complementary, instance-level evidence and is not used for primary-claim confirmation.
 
-\textbf{Pairwise significance testing.} For each benchmark instance, we compare the 60 IGD values of IVF/SPEA2 against each baseline using the Wilcoxon rank-sum test \cite{wilcoxon1945} (two-sided, $\alpha=0.05$). This nonparametric test is appropriate because IGD distributions are often skewed and may violate normality assumptions. Unless otherwise stated, table symbols ($+$, $-$, $=$) correspond to these unadjusted pairwise tests.
+\textbf{Pairwise significance testing.} For each benchmark instance, we compare the 60 IGD values of IVF/SPEA2 against each baseline using the Wilcoxon rank-sum test \cite{wilcoxon1945} (two-sided, $\alpha=0.05$). This nonparametric test is appropriate because IGD distributions are often skewed and may violate normality assumptions. Unless otherwise stated, table symbols ($+$, $-$, $\approx$) correspond to these unadjusted pairwise tests.
 
 \textbf{Multiplicity correction.} The primary claim, IVF/SPEA2 versus SPEA2 across instances, involves 28 simultaneous hypotheses for $M=2$ and 23 for $M=3$. To control the family-wise error rate, we apply the Holm--Bonferroni step-down procedure \cite{holm1979simple} separately for each objective count. Corrected counts are reported alongside unadjusted counts in Section~\ref{subsec:results-spea2}.
 
@@ -440,7 +412,7 @@ This section reports the empirical performance of IVF/SPEA2 under the tuned EAR-
 To make the evidence trail explicit, Table~\ref{tab:claims_summary} consolidates the main claim-relevant counts before the detailed tables and figures. Unless otherwise stated, entries are wins/losses/ties from IVF/SPEA2's perspective. All synthetic counts in this table are computed after canonical run-cohort filtering (IVF/SPEA2: 3001--3060; baselines: 1--60).
 
 \begin{table}[t]
-	\caption{Claim-oriented summary of the main quantitative evidence (IVF/SPEA2 vs.\ SPEA2, synthetic instances only). Counts are wins/losses/ties from IVF/SPEA2's perspective. OOS denotes out-of-sample instances not used during tuning (24 in $M{=}2$, 15 in $M{=}3$, totaling 39 outside FULL12). The ``Holm, OOS'' row applies Holm--Bonferroni correction across all instances within each $M$ group and then filters to OOS, providing the most conservative evidence layer. IGD is the primary indicator; HV is reported as secondary confirmation.}
+	\caption{Claim-oriented summary of the main quantitative evidence (IVF/SPEA2 vs.\ SPEA2, synthetic instances only). Based on 28 bi-objective and 23 tri-objective synthetic instances (51 total). Counts are wins/losses/ties from IVF/SPEA2's perspective. OOS denotes out-of-sample instances not used during tuning (24 in $M{=}2$, 15 in $M{=}3$, totaling 39 outside FULL12). The ``Holm, OOS'' row applies Holm--Bonferroni correction across all instances within each $M$ group and then filters to OOS, providing the most conservative evidence layer. Per-instance table symbols are based on unadjusted tests; Holm rows apply family-wise correction across all instances within each $M$ group. IGD is the primary indicator; HV is reported as secondary confirmation.}
 	\label{tab:claims_summary}
 	\centering
 	\scriptsize
@@ -465,31 +437,36 @@ To make the evidence trail explicit, Table~\ref{tab:claims_summary} consolidates
 
 \subsection{Design Element Validation (Ablation)}\label{subsec:ablation}
 
-To verify that the two host-specific design elements---dissimilar father assignment (H1) and collective cycle continuation (H2)---are jointly necessary rather than ad hoc, we conducted a three-phase ablation study on the FULL12 tuning subset (12 instances, 30 runs, $\mathrm{FE}_{\max}=50{,}000$), followed by a full-suite confirmation.
+To evaluate the evidential status of the two host-specific design elements---dissimilar-father selection (H1) and collective cycle continuation (H2)---we conducted a three-phase ablation study on the FULL12 tuning subset (12 instances, 30 runs, $\mathrm{FE}_{\max}=50{,}000$), followed by a full-suite confirmation.
 
-\textbf{Phase~1 (Individual Screening).} Five single-element variants were tested against the v1 baseline: H1 (dissimilar father), H2 (collective criterion), H3 (reduced SBX index $\eta_c=10$), H4 (adaptive IVF trigger), and H5 (additional mutation). Four variants (H1--H4) were promoted based on pre-specified criteria (wins~$\ge$~losses, or median improvement on $\ge$7/12 instances); H5 was not promoted (2W/9T/1L, median better on 6/12). Notably, neither H1 nor H2 alone produced strong individual signals: H1 achieved 2W/10T/0L and H2 achieved 2W/9T/1L, with per-instance improvements rarely exceeding 1\% outside the ZDT1 anomaly.
+\textbf{Phase~1 (Individual Screening).} Five single-element variants were tested against the v1 baseline: H1 (dissimilar father), H2 (collective criterion), H3 (reduced SBX index $\eta_c=10$), H4 (adaptive IVF trigger), and H5 (additional mutation). Four variants (H1--H4) were promoted based on pre-specified criteria (wins~$\ge$~losses, or median improvement on $\ge$7/12 instances); H5 was not promoted (2W/9T/1L, median better on 6/12). Notably, neither H1 nor H2 alone produced strong individual signals: H1 achieved 2W/10T/0L and H2 achieved 2W/9T/1L, with per-instance improvements rarely exceeding 1\% outside the ZDT1 anomaly. Table~\ref{tab:ablation_v2_phase1} reports the full per-instance Phase~1 screening results.
 
-\textbf{Phase~2 (Factorial Experiment).} A full $2^4$ factorial over H1--H4 (16 configurations, 30 runs each) was ranked by Friedman test ($\chi^2=14.54$, $p=0.485$). Table~\ref{tab:ablation_v2_phase2_ranking} reports the ranking. The key finding is that H1 and H2 exhibit \emph{synergy}: each alone is marginally harmful (main effects $-0.19$ and $-0.21$ rank units), but their combination yields a positive interaction of $+1.04$ rank units, placing configuration ``1100'' (H1+H2) at rank~1 (avg.\ rank~6.08) ahead of 15 alternatives including the baseline (rank~8) and the all-on configuration (rank~10). By contrast, other pairings such as H1$\times$H3 and H2$\times$H3 show antagonism ($-2.21$ and $-2.17$). This synergy provides mechanistic justification: dissimilar fathers increase crossover diversity, and collective continuation ensures that cycles persist only when this diversity translates into population-level fitness improvement. Either element alone introduces overhead without sufficient compensating benefit.
+\input{../../results/ablation_v2/phase1/phase1_table.tex}
+
+\textbf{Phase~2 (Factorial Experiment).} A full $2^4$ factorial over H1--H4 (16 configurations, 30 runs each) was ranked by Friedman test ($\chi^2=14.54$, $p=0.485$). Because the omnibus test does not reject equal rankings, we do not treat the interaction decomposition as confirmatory evidence. Instead, Table~\ref{tab:ablation_v2_phase2_ranking} is used descriptively to prioritize combinations for Phase~3. In this descriptive view, H1 and H2 form the strongest positive pairing: each alone is marginally harmful (main effects $-0.19$ and $-0.21$ rank units), whereas their combination yields a positive interaction of $+1.04$ rank units, placing configuration ``1100'' (H1+H2) at rank~1 (avg.\ rank~6.08) ahead of 15 alternatives including the baseline (rank~8) and the all-on configuration (rank~10). By contrast, pairings such as H1$\times$H3 and H2$\times$H3 remain antagonistic ($-2.21$ and $-2.17$). This pattern is consistent with, but does not prove, the intended mechanism: dissimilar fathers increase crossover diversity, and collective continuation preserves additional IVF cycles only when that diversity improves the population as a whole.
 
 \input{../../results/ablation_v2/phase2/phase2_ranking_table.tex}
 
-To make the H1$\times$H2 interaction directly inspectable, Fig.~\ref{fig:ablation-h1h2-interaction} visualizes the pairwise interaction effects estimated in Phase~2. The H1$\times$H2 cell is the strongest positive interaction (+1.04 rank units), while interactions involving H3 are negative, matching the antagonistic patterns reported in the text.
+To make the H1$\times$H2 interaction directly inspectable, Fig.~\ref{fig:ablation-h1h2-interaction} visualizes the descriptive pairwise interaction effects estimated in Phase~2. The H1$\times$H2 cell is the strongest positive interaction (+1.04 rank units), while interactions involving H3 are negative, matching the antagonistic patterns reported in the text.
 
 \begin{figure}[t]
 	\centering
 	\includegraphics[width=0.62\linewidth]{../../results/ablation_v2/phase2/phase2_interactions.pdf}
-	\caption{Phase~2 two-factor interaction map on average Friedman rank. Positive values (red) indicate synergy and negative values (blue) indicate antagonism. The H1$\times$H2 term is the strongest positive interaction (+1.04), supporting the promoted configuration (H1+H2).}
+	\caption{Phase~2 descriptive two-factor interaction map on average Friedman rank. Positive values (red) indicate positive pairing and negative values (blue) indicate antagonism. The H1$\times$H2 term is the largest positive interaction (+1.04), which motivated its promotion to the full-suite confirmation stage.}
 	\label{fig:ablation-h1h2-interaction}
 \end{figure}
 
-\textbf{Phase~3 (Full-Suite Confirmation).} The promoted configuration (H1+H2, i.e., IVF/SPEA2-v2) was validated on all 51 synthetic instances (60 runs, $\mathrm{FE}_{\max}=100{,}000$) against both the v1 baseline and canonical SPEA2. Against v1, v2 shows 0W/50T/1L on IGD (mean $\Delta=+3.0\%$), confirming statistical equivalence with marginal improvement---as expected, since v2 modifies only the father selection and cycle logic. Against SPEA2, v2 achieves 25W/25T/1L on IGD and 28W/21T/2L on HV, consistent with the main results below. The single loss against v1 occurs on WFG1($M{=}2$), where dissimilar-father selection shifts crossover bias in a geometry-dependent direction.
+\textbf{Phase~3 (Full-Suite Confirmation).} The promoted configuration (H1+H2, i.e., IVF/SPEA2-v2) was validated on all 51 synthetic instances (60 runs, $\mathrm{FE}_{\max}=100{,}000$) against both the v1 baseline and canonical SPEA2. Against v1, v2 shows 0W/50T/1L on IGD, confirming statistical near-equivalence. Using the per-instance medians in Table~\ref{tab:ablation_v2_phase3_igd}, the arithmetic mean relative change is $\bar{\Delta}_{\mathrm{rel}}=+3.03\%$, where $\Delta_i = 100\,(m^{\mathrm{v1}}_i - m^{\mathrm{v2}}_i)/m^{\mathrm{v1}}_i$ (positive favors v2), while the median per-instance change is $0.00\%$. Against SPEA2, v2 achieves 25W/25T/1L on IGD and 28W/21T/2L on HV, consistent with the main results below. The single loss against v1 occurs on WFG1($M{=}2$), where dissimilar-father selection shifts crossover bias in a geometry-dependent direction. Tables~\ref{tab:ablation_v2_phase3_igd} and~\ref{tab:ablation_v2_phase3_hv} report the full per-instance Phase~3 comparison under IGD and HV respectively.
+
+\input{../../results/ablation_v2/phase3/phase3_igd_table.tex}
+\input{../../results/ablation_v2/phase3/phase3_hv_table.tex}
 
 \subsection{Primary Comparison: IVF/SPEA2 vs.\ SPEA2}\label{subsec:results-spea2}
 To establish fundamental performance characteristics, we first present a direct comparison between IVF/SPEA2 and SPEA2. The primary table symbols are based on unadjusted Wilcoxon rank-sum tests ($p < 0.05$) applied to IGD values.
 
-Under unadjusted Wilcoxon tests on the primary IGD indicator, IVF/SPEA2 achieves significant improvements in 23 of 28 bi-objective instances with 3 losses, and 18 of 23 tri-objective instances with 1 loss. After Holm--Bonferroni correction, the counts become 22/3/3 for $M=2$ and 15/1/7 for $M=3$. Table~\ref{tab:claims_summary} consolidates these counts alongside the secondary HV indicator.
+Because parameter selection used the FULL12 subset, the most decision-relevant evidence is the 39-instance out-of-sample partition. On those unseen synthetic instances, IVF/SPEA2 records unadjusted IGD counts of 20/2/2 for $M=2$ and 13/0/2 for $M=3$. Applying Holm--Bonferroni correction across all instances within each objective-count group and then filtering to out-of-sample cases yields the most conservative evidence layer: 19/2/3 for $M=2$ and 12/0/3 for $M=3$. Thus, the main gain pattern persists outside the subset used for parameter selection.
 
-To separate tuning-informed from confirmatory evidence, we partitioned the results by tuning exposure. On the 39 out-of-sample instances not included in FULL12, unadjusted counts are 20/2/2 for $M=2$ and 13/0/2 for $M=3$. Applying Holm--Bonferroni correction and then filtering to this out-of-sample subset yields the most conservative evidence layer: 19/2/3 for $M=2$ and 12/0/3 for $M=3$, showing that gains persist on instances unseen during tuning even under the most conservative correction layer.
+Over the full synthetic suite, IVF/SPEA2 achieves significant IGD improvements in 23 of 28 bi-objective instances with 3 losses, and 18 of 23 tri-objective instances with 1 loss. After Holm--Bonferroni correction, the counts become 22/3/3 for $M=2$ and 15/1/7 for $M=3$. Table~\ref{tab:claims_summary} consolidates these counts alongside the secondary HV indicator.
 
 HV-based pairwise tests reinforce the IGD findings, with unadjusted counts of 23/3/2 for $M=2$ and 17/1/5 for $M=3$ (Table~\ref{tab:claims_summary}). The HV losses concentrate on disconnected or irregular front geometries, consistent with the mechanistic interpretation in Section~\ref{subsec:discussion-mechanism}.
 
@@ -515,7 +492,7 @@ To complement the statistical tests with a direct view of effect magnitude, Fig.
 	\caption{Per-instance median IGD improvement of IVF/SPEA2 over SPEA2 (\%). Blue bars denote improvement (dark: out-of-sample; light: FULL12 tuning subset); red bars denote degradation. Bars are clipped at $\pm 15\%$; italic annotations show the true value for clipped instances. Summary statistics exclude extreme bimodal cases via trimming.}\label{fig:effect-magnitude}
 \end{figure*}
 
-HV per-instance tables are provided as secondary evidence in Appendix (Tables~\ref{tab:hv_per_instance_m2}--\ref{tab:hv_per_instance_m3}); the aggregate HV counts in Table~\ref{tab:claims_summary} summarize the confirmation pattern.
+HV per-instance tables are provided as secondary evidence in Appendix (Tables~\ref{tab:hv_per_instance_m2}--\ref{tab:hv_per_instance_m3}); the corresponding IGD per-instance tables (Tables~\ref{tab:igd_per_instance_m2}--\ref{tab:igd_per_instance_m3}) are also included in the Appendix for completeness. The aggregate HV counts in Table~\ref{tab:claims_summary} summarize the confirmation pattern.
 
 
 \subsection{Detailed Results Across Benchmark Suites}\label{subsec:results-detailed}
@@ -565,11 +542,11 @@ Table~\ref{tab:engineering} summarizes pairwise signs against IVF/SPEA2 across t
 	\centering\small
 	\begin{tabular}{lccc}
 		\toprule
-		Problem                   & $M$ & IGD ($+/=/-$) & HV ($+/=/-$) \\
+		Problem                   & $M$ & IGD ($+/\approx/-$) & HV ($+/\approx/-$) \\
 		\midrule
-		RWMOP9                    & 2   & 8/0/0         & 5/0/3        \\
-		RWMOP21                   & 2   & 3/2/3         & 3/2/3        \\
-		RWMOP8\textsuperscript{b} & 3   & 1/1/5         & 1/1/5        \\
+		RWMOP9                    & 2   & 8/0/0               & 5/0/3              \\
+		RWMOP21                   & 2   & 3/2/3               & 3/2/3              \\
+		RWMOP8\textsuperscript{b} & 3   & 1/1/5               & 1/1/5              \\
 		\botrule
 	\end{tabular}
 	\smallskip
@@ -601,7 +578,7 @@ Taken together, the engineering evidence should be interpreted as a transferabil
 
 \section{Discussion}\label{sec:discussion}
 
-This study evaluates IVF/SPEA2 as a memetic enhancement to SPEA2. The empirical results indicate that integrating the IVF mechanism can improve performance across several benchmark instances, but the magnitude and consistency of gains depend on problem characteristics.
+This study evaluates IVF/SPEA2 as a host-specific memetic enhancement to SPEA2. The central lesson is not that IVF is uniformly beneficial, but that memetic intensification helps only when its offspring geometry is compatible with the host algorithm's density-based survival rule.
 
 \subsection{Cross-Cutting Performance Patterns}\label{subsec:discussion-patterns}
 Three cross-cutting patterns emerge from the quantitative evidence reported in Section~\ref{sec:results} and Table~\ref{tab:claims_summary}. First, there is a clear positive correlation between front regularity and IVF benefit: suites dominated by convex, linear, or degenerate fronts---ZDT (5/0/0 at $M{=}2$) and DTLZ (7/0/0 at $M{=}2$; 6/0/1 at $M{=}3$)---yield wins with no losses, whereas suites containing disconnected or irregular geometries---notably WFG---concentrate most observed losses. This suggests that the primary moderator of IVF effectiveness is not problem difficulty \emph{per se}, but the geometric compatibility between SBX-generated offspring placement and SPEA2's density-based archiving. Second, the benefit magnitude is asymmetric across objective counts: $M=2$ instances yield a higher and more stable win rate than $M=3$ instances, as shown in Table~\ref{tab:claims_summary}, consistent with the increased density pressure in higher-dimensional objective spaces that amplifies the IVF--truncation conflict. Third, the out-of-sample counts reported in Section~\ref{subsec:results-spea2}---19/2/3 ($M{=}2$) and 12/0/3 ($M{=}3$) after Holm correction---indicate that the tuned configuration generalizes beyond the 12-problem tuning subset rather than overfitting to the FULL12 selection. In the engineering suite, the pattern is explicitly problem-dependent, as Table~\ref{tab:engineering} shows, reinforcing that IVF/SPEA2 should be understood as landscape-conditional rather than universally dominant.
@@ -644,25 +621,33 @@ To make the DTLZ4 bimodal regime directly inspectable without post hoc cherry-pi
 These case-specific analyses suggest that the primary failure mode of IVF/SPEA2 is not the IVF module itself but the \emph{interaction} between IVF-generated offspring density and SPEA2's truncation mechanism, a conflict that is amplified in higher-dimensional objective spaces.
 
 \subsection{Sensitivity and Tuning Implications}\label{subsec:discussion-sensitivity}
-The tuning pipeline described in Section~\ref{subsec:sensitivity} yields two implications for practitioners. First, the statistical equivalence between C26 and A43---0/12/0 on IGD after Holm--Bonferroni correction---indicates that the EAR-PA mutation contribution and the execution/collection refinement operate \emph{orthogonally}: each addresses a different axis of the parameter space, and their combined effect is additive rather than interactive. This orthogonality simplifies future adaptation, because the operator profile and the execution schedule can be tuned independently without strong cross-dependencies.
+The tuning pipeline described in Section~\ref{subsec:sensitivity} yields two implications for practitioners. First, the statistical equivalence between C26 and A43---0/12/0 on IGD after Holm--Bonferroni correction---suggests that the EAR-PA mutation contribution and the execution/collection refinement affect partially separable aspects of the search process. This is weaker than a formal orthogonality claim, but it still indicates that useful performance can be obtained from more than one nearby operating point rather than from a single brittle configuration.
 
 Second, the promoted C26 configuration functions as a robust operating point across the 12-problem tuning subset and generalizes to 39 out-of-sample instances, as reported in Section~\ref{subsec:results-spea2}, but it is not necessarily optimal for any single instance. The tuning landscape shown in Fig.~\ref{fig:sensitivity} corroborates this: the best-ranked cells in both Phase~A and Phase~C are surrounded by neighbours of comparable quality, and the Phase~B bar chart shows a clear separation between the winning operator profile and the stronger mutation variants, indicating that moderate deviations from the promoted default are unlikely to cause substantial degradation. In applications where maximizing absolute performance on a specific problem is required, instance-level retuning of $r$ and $c$ may yield further gains, particularly on landscapes where the default IVF intensity is either insufficient or excessive for the given front geometry.
 
 
 \section{Conclusion}\label{sec:conclusion}
 
-This work presents IVF/SPEA2, a memetic hybridization whose effectiveness is governed by the interaction between IVF-generated offspring density and SPEA2's truncation mechanism. The central finding is that IVF intensification tends to be more beneficial on problems with regular Pareto front geometries, where SBX-generated offspring survive density-based archiving, and tends to be less effective on deceptive or disconnected landscapes where the same offspring are penalized by crowding pressure. Unlike reference-point or decomposition-based methods, IVF inherits SPEA2's topology-agnostic density truncation, which explains both its gains on regular fronts and its vulnerability on disconnected or irregular fronts where density conflicts intensify.
+This work presents IVF/SPEA2, a memetic hybridization whose effectiveness is governed by the interaction between IVF-generated offspring density and SPEA2's truncation mechanism. The central finding is geometric: IVF intensification is most beneficial on problems with regular Pareto-front structure, where SBX-generated offspring survive density-based archiving, and it becomes less reliable on disconnected or irregular fronts where those same offspring are more likely to be removed by truncation.
 
-Quantitatively, the evaluation on 51 synthetic benchmark instances across ZDT, DTLZ, WFG, and MaF suites, plus three RWMOP engineering problems, confirms this pattern. Under the primary IGD indicator (unadjusted Wilcoxon), IVF/SPEA2 achieves significant improvements in 23 of 28 bi-objective and 18 of 23 tri-objective instances; after Holm--Bonferroni correction the counts are 22/3/3 ($M{=}2$) and 15/1/7 ($M{=}3$). HV-based secondary analysis reinforces these findings: 23/3/2 ($M{=}2$) and 17/1/5 ($M{=}3$). On the 39 out-of-sample instances not used during tuning, gains persist under the most conservative evidence layer---Holm correction filtered to out-of-sample instances---with zero losses at $M=3$. The complete evidence structure is reported in Table~\ref{tab:claims_summary}. In the engineering suite, IVF/SPEA2 wins all IGD pairwise tests on RWMOP9, ties on RWMOP21, and records 1/1/5 on RWMOP8, confirming problem-dependent transferability rather than universal superiority. The DTLZ4 anomaly at $M=3$ further highlights that practical degradation can coexist with non-significant rank-based tests under extreme dispersion, reinforcing the need for joint median--IQR interpretation.
+The strongest generalization evidence comes from the 39 synthetic instances not used during tuning. On this out-of-sample subset, IVF/SPEA2 records IGD win/loss/tie counts of 20/2/2 for $M{=}2$ and 13/0/2 for $M{=}3$ under unadjusted Wilcoxon tests; after Holm--Bonferroni correction across all instances within each objective-count group, the counts remain 19/2/3 and 12/0/3. Over the full 51-instance synthetic suite, the corresponding IGD counts are 23/3/2 and 18/1/4 before correction, and 22/3/3 and 15/1/7 after correction. HV provides secondary confirmation with a similar qualitative pattern. Taken together, these results indicate a robust improvement over canonical SPEA2 at moderate objective counts, but not universal dominance.
 
-The tuning arc closes across design, promotion, and confirmation without contradictions. On the FULL12 tuning subset, the three-phase pipeline promotes configuration C26 with 4 corrected wins, 8 ties, and 0 losses against the original defaults. Under the production protocol, C26 achieves 19/2/3 ($M{=}2$) and 12/0/3 ($M{=}3$) on the 39 out-of-sample instances after Holm--Bonferroni correction, indicating that the tuned configuration generalizes beyond the FULL12 subset.
+The engineering study reinforces the same scope boundary. IVF/SPEA2 wins all IGD pairwise tests on RWMOP9, is balanced on RWMOP21, and is unfavorable on RWMOP8, showing that transferability depends on constraint structure and objective-space geometry. Likewise, the DTLZ4 bimodal regime shows that non-significant rank tests can coexist with practically important dispersion, which is why the manuscript reports medians, IQR, and effect sizes rather than significance alone.
+
+The tuning arc closes without major contradictions. On the FULL12 tuning subset, the three-phase pipeline promotes configuration C26 with 4 corrected wins, 8 ties, and 0 losses against the original defaults. Under the production protocol, the same configuration retains strong out-of-sample performance, which supports its use as a stable default rather than as an instance-specific optimum.
 
 Future research should target three directions grounded in the failure modes identified in Section~\ref{subsec:discussion-mechanism}. First, the WFG2/WFG9 losses suggest that \emph{topology-aware mating restriction}---clustering the current front in objective space and restricting IVF crossover to parents within the same segment---could prevent offspring from falling into dominated inter-segment gaps; a lightweight online connectivity detector would make this adaptive without prior knowledge of front geometry. Second, the observation that IVF offspring on disconnected fronts are systematically rejected by density-based truncation motivates an \emph{adaptive IVF intensity} mechanism: monitoring offspring survival rate across generations and reducing the collection rate~$c$ or cycle count when survival drops below a threshold would allow the algorithm to self-regulate, preserving gains on regular fronts while limiting degradation on irregular ones. Third, since the primary failure mode is the interaction between IVF-generated density and SPEA2's $k$-NN truncation rather than the IVF operator itself, \emph{host-transfer variants} that couple IVF with alternative archiving strategies---such as $\varepsilon$-dominance archiving or reference-point-based selection---should be evaluated on broader real-world and higher-dimensional benchmarks with $M>3$ objectives.
 
 \begin{appendices}
-	\section{HV Per-Instance Tables}\label{app:hv-tables}
+	\section{Per-Instance Tables}\label{app:per-instance-tables}
 
-	Tables~\ref{tab:hv_per_instance_m2} and~\ref{tab:hv_per_instance_m3} report median HV values per benchmark instance as a secondary confirmation of the IGD-based results in Section~\ref{subsec:results-detailed}. All testing conventions follow the same protocol as the IGD tables: unadjusted Wilcoxon rank-sum tests ($\alpha=0.05$), with symbols from IVF/SPEA2's perspective ($+$ better, $-$ worse, $\approx$ no significant difference). Higher HV indicates better performance.
+	Tables~\ref{tab:igd_per_instance_m2} and~\ref{tab:igd_per_instance_m3} report median IGD values per benchmark instance with IQR intervals. Tables~\ref{tab:hv_per_instance_m2} and~\ref{tab:hv_per_instance_m3} report the corresponding HV values. All testing conventions follow the same protocol: unadjusted Wilcoxon rank-sum tests ($\alpha=0.05$), with symbols from IVF/SPEA2's perspective ($+$ better, $-$ worse, $\approx$ no significant difference).
+
+		{\scriptsize\setlength{\tabcolsep}{3pt}%
+			\input{../../results/tables/igd_per_instance_M2.tex}}
+
+		{\scriptsize\setlength{\tabcolsep}{3pt}%
+			\input{../../results/tables/igd_per_instance_M3.tex}}
 
 		{\scriptsize\setlength{\tabcolsep}{3pt}%
 			\input{../../results/tables/hv_per_instance_M2.tex}}
@@ -674,8 +659,6 @@ Future research should target three directions grounded in the failure modes ide
 
 \backmatter
 
-\section*{Acknowledgements}
-
 \section*{Declarations}
 
 \begin{description}
@@ -683,10 +666,10 @@ Future research should target three directions grounded in the failure modes ide
 	\item[Competing interests:] The authors declare no competing interests.
 	\item[Ethics approval and consent to participate:] Not applicable.
 	\item[Consent for publication:] Not applicable.
-	\item[Data availability:] The data that support the findings of this study are available from the corresponding author upon reasonable request.
+	\item[Data availability:] The processed benchmark results, manuscript tables, and reproducibility artifacts supporting this study are publicly available at \url{https://github.com/pedsanches/IVF-SPEA2}. Additional raw experiment outputs are available from the corresponding author upon reasonable request.
 	\item[Materials availability:] Not applicable.
-	\item[Code availability:] The source code (\texttt{IVFSPEA2V2} class, analysis scripts, and experiment runners) is publicly available at \url{https://github.com/pedsanches/IVF-SPEA2}. The implementation runs on PlatEMO. Main synthetic results use run IDs 3001--3060 (tag \texttt{SUB20260228\_V2}), while engineering-suite results use dedicated run IDs 1--60 per algorithm/problem in \texttt{data/engineering\_suite/}. Reproducibility artifacts include run-cohort audits (\texttt{run\_cohort\_audit.csv}, \texttt{run\_cohort\_anomalies.csv}, \texttt{run\_cohort\_summary.csv}) and claim-level instance details (\texttt{claims\_summary\_instance\_details.csv}) in \texttt{results/tables/}, plus engineering SCREEN summaries (\texttt{engineering\_suite\_pairwise\_screen.csv}) in \texttt{results/engineering\_screening/}.
-	\item[Author contributions:] Pedro Sanches Zambrano: conceptualization, methodology, software, investigation, formal analysis, data curation, writing (original draft). Eduardo F. S. and Altino D.: co-supervision, validation, writing (review and editing). S\'avio M. S.: conceptualization, data curation, co-supervision, validation, writing (review and editing). Celso G. Camilo-Junior: supervision, project administration, methodology guidance, writing (review and editing).
+	\item[Code availability:] The repository at \url{https://github.com/pedsanches/IVF-SPEA2} contains the \texttt{IVFSPEA2V2} implementation, PlatEMO experiment runners, and Python analysis scripts used to generate the reported tables and figures.
+	\item[Author contributions:] Pedro Sanches Zambrano: conceptualization, methodology, software, investigation, formal analysis, data curation, writing (original draft). Eduardo Faria de Souza and Altino Dantas: co-supervision, validation, writing (review and editing). S\'avio Menezes Sampaio: conceptualization, data curation, co-supervision, validation, writing (review and editing). Celso G. Camilo-Junior: supervision, project administration, methodology guidance, writing (review and editing).
 \end{description}
 
 
