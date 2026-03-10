@@ -83,7 +83,8 @@ make -C paper
 
 ## How To Cite
 
-Repository citation metadata is stored in `CITATION.cff`.
+Repository citation metadata is stored in `CITATION.cff` and points to the
+frozen release snapshot.
 
 Minimal BibTeX form:
 
@@ -93,7 +94,7 @@ Minimal BibTeX form:
   title   = {IVF-SPEA2},
   version = {submission-snapshot-2026-03},
   year    = {2026},
-  url     = {https://github.com/pedsanches/IVF-SPEA2}
+  url     = {https://github.com/pedsanches/IVF-SPEA2/releases/tag/submission-snapshot-2026-03}
 }
 ```
 

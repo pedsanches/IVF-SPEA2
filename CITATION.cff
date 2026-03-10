@@ -15,7 +15,7 @@ authors:
     given-names: "Celso G."
 abstract: "Code, processed data, manuscript sources, and reproducibility artifacts for the IVF/SPEA2 study."
 repository-code: "https://github.com/pedsanches/IVF-SPEA2"
-url: "https://github.com/pedsanches/IVF-SPEA2"
+url: "https://github.com/pedsanches/IVF-SPEA2/releases/tag/submission-snapshot-2026-03"
 version: "submission-snapshot-2026-03"
 date-released: 2026-03-10
 keywords:
