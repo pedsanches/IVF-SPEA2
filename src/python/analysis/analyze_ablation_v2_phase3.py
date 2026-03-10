@@ -38,12 +38,16 @@ from scipy.stats import mannwhitneyu
 
 PROJECT_ROOT = Path("/home/pedro/desenvolvimento/ivfspea2")
 PHASE3_DIR = PROJECT_ROOT / "data" / "ablation_v2" / "phase3"
+if not PHASE3_DIR.is_dir():
+    PHASE3_DIR = PROJECT_ROOT / "data" / "legacy" / "ablation_v2" / "phase3"
 BASELINE_CSV = PROJECT_ROOT / "data" / "processed" / "todas_metricas_consolidado.csv"
 OUTPUT_DIR = PROJECT_ROOT / "results" / "ablation_v2" / "phase3"
 ALPHA = 0.05
 
 WINNER_ALGO = "IVFSPEA2_P2_C05"
 BASELINES = ["IVFSPEA2", "SPEA2"]
+BASELINE_RUN_MIN = 1
+BASELINE_RUN_MAX = 60
 
 PROBLEMS = [
     ("ZDT1", 2),
@@ -189,6 +193,8 @@ def load_baselines() -> pd.DataFrame:
         return pd.DataFrame()
 
     sub = df[df["Algoritmo"].isin(BASELINES)].copy()
+    sub["Run"] = pd.to_numeric(sub["Run"], errors="coerce")
+    sub = sub[sub["Run"].between(BASELINE_RUN_MIN, BASELINE_RUN_MAX)].copy()
     sub["M"] = sub["M"].astype(str).str.replace("M", "", regex=False).astype(int)
     sub = sub.rename(columns={"Algoritmo": "Algorithm", "Problema": "Problem"})
     sub = sub[["Algorithm", "Problem", "M", "Run", "IGD", "HV"]]
@@ -350,7 +356,7 @@ def latex_table(metric_df: pd.DataFrame, metric: str, caption: str, label: str) 
     lines.append(r"\begin{table*}[t]")
     lines.append(r"\caption{" + caption + r"}")
     lines.append(r"\label{" + label + r"}")
-    lines.append(r"\centering\scriptsize")
+    lines.append(r"\centering\tiny")
     lines.append(r"\setlength{\tabcolsep}{3pt}")
     lines.append(r"\begin{tabular}{lrrr}")
     lines.append(r"\toprule")

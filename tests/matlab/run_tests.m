@@ -4,13 +4,21 @@
 %   matlab -batch "run('tests/matlab/run_tests.m')"
 %   or from MATLAB: run('tests/matlab/run_tests.m')
 
-% Add source directories to path
-project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-addpath(fullfile(project_root, 'src', 'matlab', 'ivf_spea2'));
-addpath(genpath(fullfile(project_root, 'src', 'matlab', 'lib', 'PlatEMO')));
+test_dir = fileparts(mfilename('fullpath'));
+addpath(test_dir);
+paths = setupCanonicalTestPaths();
+
+assert(contains(which('CalFitness'), paths.ivf_v2_path), ...
+    'run_tests:CanonicalCalFitness', ...
+    'CalFitness must resolve to IVF-SPEA2-V2 before running the suite.');
+assert(contains(which('EnvironmentalSelection'), paths.ivf_v2_path), ...
+    'run_tests:CanonicalEnvironmentalSelection', ...
+    'EnvironmentalSelection must resolve to IVF-SPEA2-V2 before running the suite.');
+assert(contains(which('CalFitness_V3'), paths.ivf_v3_path), ...
+    'run_tests:CanonicalCalFitnessV3', ...
+    'CalFitness_V3 must resolve to IVF-SPEA2-V3 before running the suite.');
 
 % Run all tests in the tests/matlab directory
-test_dir = fileparts(mfilename('fullpath'));
 results = runtests(test_dir, 'IncludeSubfolders', true);
 
 % Display results

@@ -7,6 +7,13 @@ function tests = test_CalFitness
     tests = functiontests(localfunctions);
 end
 
+
+function setupOnce(testCase)
+    paths = setupCanonicalTestPaths();
+    verifyTrue(testCase, contains(which('CalFitness'), paths.ivf_v2_path));
+    verifyTrue(testCase, contains(which('EnvironmentalSelection'), paths.ivf_v2_path));
+end
+
 %% Test 1: Non-dominated front (all fitness should be < 1)
 function testNonDominatedFront(testCase)
     % 2D Pareto front: no solution dominates another

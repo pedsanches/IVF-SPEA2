@@ -50,6 +50,8 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = "/home/pedro/desenvolvimento/ivfspea2"
 PHASE1_DIR = os.path.join(PROJECT_ROOT, "data", "ablation_v2", "phase1")
+if not os.path.isdir(PHASE1_DIR):
+    PHASE1_DIR = os.path.join(PROJECT_ROOT, "data", "legacy", "ablation_v2", "phase1")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, "results", "ablation_v2", "phase1")
 ALPHA = 0.05
 
@@ -58,7 +60,7 @@ CONFIGS = [
     ("IVFSPEA2", "B (v1 baseline)", None),
     ("IVFSPEA2_V1_DISSIM", "V1 (dissim.)", "H1"),
     ("IVFSPEA2_V2_COLLECTIVE", "V2 (collective)", "H2"),
-    ("IVFSPEA2_V3_ETA10", "V3 (η_c=10)", "H3"),
+    ("IVFSPEA2_V3_ETA10", r"V3 ($\eta_c=10$)", "H3"),
     ("IVFSPEA2_V4_ADAPTIVE", "V4 (adaptive)", "H4"),
     ("IVFSPEA2_V5_MUTATION", "V5 (mutation)", "H5"),
 ]
@@ -378,6 +380,7 @@ def generate_phase1_table(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     )
     lines.append(r"\label{tab:ablation_v2_phase1}")
     lines.append(r"\centering\scriptsize")
+    lines.append(r"\resizebox{\textwidth}{!}{%")
     lines.append(r"\begin{tabular}{l" + "r" * n_cfg + "}")
     lines.append(r"\toprule")
 
@@ -420,7 +423,8 @@ def generate_phase1_table(df: pd.DataFrame) -> tuple[pd.DataFrame, str]:
     lines.append(" & ".join(summary_parts) + r" \\")
 
     lines.append(r"\bottomrule")
-    lines.append(r"\end{tabular}")
+    lines.append(r"\end{tabular}%")
+    lines.append(r"}")
     lines.append(r"\end{table*}")
 
     return result_df, "\n".join(lines)

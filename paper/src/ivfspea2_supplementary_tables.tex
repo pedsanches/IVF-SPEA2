@@ -1,0 +1,86 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1.5cm]{geometry}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{pdflscape}
+
+\setlength{\LTleft}{0pt}
+\setlength{\LTright}{0pt}
+\renewcommand{\arraystretch}{0.98}
+\providecommand{\botrule}{\bottomrule}
+
+\title{Online Resource 1: Per-Instance Tables and Supportive Material for IVF/SPEA2}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+This online resource collects the per-instance synthetic benchmark tables and the supportive exploratory material referenced in the manuscript. All synthetic values are generated from the canonical submission cohort (IVF/SPEA2 run IDs 3001--3060; baselines 1--60) under the same testing conventions described in the paper. Symbols are reported from IVF/SPEA2's perspective.
+
+\clearpage
+\begin{landscape}
+	{\scriptsize\setlength{\tabcolsep}{4pt}%
+		\input{../../results/tables/igd_per_instance_M2.tex}}
+\end{landscape}
+
+\clearpage
+\begin{landscape}
+	{\scriptsize\setlength{\tabcolsep}{4pt}%
+		\input{../../results/tables/igd_per_instance_M3.tex}}
+\end{landscape}
+
+\clearpage
+\begin{landscape}
+	{\scriptsize\setlength{\tabcolsep}{4pt}%
+		\input{../../results/tables/hv_per_instance_M2.tex}}
+\end{landscape}
+
+\clearpage
+\begin{landscape}
+	{\scriptsize\setlength{\tabcolsep}{4pt}%
+		\input{../../results/tables/hv_per_instance_M3.tex}}
+\end{landscape}
+
+\clearpage
+\begin{figure}[p]
+	\centering
+	\includegraphics[width=0.92\textwidth]{../figures/friedman_avg_rank_igd.pdf}
+	\caption{Exploratory Friedman-style average ranks based on per-instance median IGD. These ranks provide contextual navigation only and are not used for confirmatory claims in the main manuscript.}
+\end{figure}
+
+\clearpage
+\begin{figure}[p]
+	\centering
+	\includegraphics[width=0.86\textwidth]{../figures/engineering_fronts_rwmop9_rwmop8.pdf}
+	\caption{Representative engineering fronts from the median-IGD run of each algorithm. Panel (a) shows the largely overlapping support on RWMOP9 ($M=2$), whereas panel (b) highlights the narrower low-$f_2$ concentration of NSGA-III and AR-MOEA relative to IVF/SPEA2 and SPEA2 on RWMOP8 ($M=3$).}
+\end{figure}
+
+\clearpage
+{\scriptsize
+	\input{../../results/ablation_v2/phase1/phase1_table.tex}}
+
+\clearpage
+\begin{figure}[p]
+	\centering
+	\includegraphics[width=0.62\textwidth]{../../results/ablation_v2/phase2/phase2_interactions.pdf}
+	\caption{Descriptive two-factor interaction map from the Phase 2 ablation. The H1$\times$H2 cell is the strongest positive interaction, but the associated omnibus Friedman test is non-significant and the panel is therefore supportive rather than confirmatory.}
+\end{figure}
+
+\clearpage
+{\small
+	\input{../../results/ablation_v2/phase2/phase2_ranking_table.tex}}
+
+\clearpage
+{\tiny
+	\input{../../results/ablation_v2/phase3/phase3_igd_table.tex}}
+
+\clearpage
+{\tiny
+	\input{../../results/ablation_v2/phase3/phase3_hv_table.tex}}
+
+\end{document}

@@ -241,7 +241,7 @@
   },
   "H3": {
     "config": "IVFSPEA2_V3_ETA10",
-    "display": "V3 (\u03b7_c=10)",
+    "display": "V3 ($\\eta_c=10$)",
     "wins": 2,
     "ties": 10,
     "losses": 0,

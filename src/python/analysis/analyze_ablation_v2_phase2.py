@@ -48,27 +48,29 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = "/home/pedro/desenvolvimento/ivfspea2"
 PHASE2_DIR = os.path.join(PROJECT_ROOT, "data", "ablation_v2", "phase2")
+if not os.path.isdir(PHASE2_DIR):
+    PHASE2_DIR = os.path.join(PROJECT_ROOT, "data", "legacy", "ablation_v2", "phase2")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, "results", "ablation_v2", "phase2")
 ALPHA = 0.05
 
 # All 16 factorial combinations: (config_id, label, H1, H2, H3, H4)
 CONFIGS = [
     ("P2_C00", "0000 (baseline)", 0, 0, 0, 0),
-    ("P2_C01", "1000 (H1)",       1, 0, 0, 0),
-    ("P2_C02", "0100 (H2)",       0, 1, 0, 0),
-    ("P2_C03", "0010 (H3)",       0, 0, 1, 0),
-    ("P2_C04", "0001 (H4)",       0, 0, 0, 1),
-    ("P2_C05", "1100 (H1+H2)",    1, 1, 0, 0),
-    ("P2_C06", "1010 (H1+H3)",    1, 0, 1, 0),
-    ("P2_C07", "1001 (H1+H4)",    1, 0, 0, 1),
-    ("P2_C08", "0110 (H2+H3)",    0, 1, 1, 0),
-    ("P2_C09", "0101 (H2+H4)",    0, 1, 0, 1),
-    ("P2_C10", "0011 (H3+H4)",    0, 0, 1, 1),
+    ("P2_C01", "1000 (H1)", 1, 0, 0, 0),
+    ("P2_C02", "0100 (H2)", 0, 1, 0, 0),
+    ("P2_C03", "0010 (H3)", 0, 0, 1, 0),
+    ("P2_C04", "0001 (H4)", 0, 0, 0, 1),
+    ("P2_C05", "1100 (H1+H2)", 1, 1, 0, 0),
+    ("P2_C06", "1010 (H1+H3)", 1, 0, 1, 0),
+    ("P2_C07", "1001 (H1+H4)", 1, 0, 0, 1),
+    ("P2_C08", "0110 (H2+H3)", 0, 1, 1, 0),
+    ("P2_C09", "0101 (H2+H4)", 0, 1, 0, 1),
+    ("P2_C10", "0011 (H3+H4)", 0, 0, 1, 1),
     ("P2_C11", "1110 (H1+H2+H3)", 1, 1, 1, 0),
     ("P2_C12", "1101 (H1+H2+H4)", 1, 1, 0, 1),
     ("P2_C13", "1011 (H1+H3+H4)", 1, 0, 1, 1),
     ("P2_C14", "0111 (H2+H3+H4)", 0, 1, 1, 1),
-    ("P2_C15", "1111 (all)",       1, 1, 1, 1),
+    ("P2_C15", "1111 (all)", 1, 1, 1, 1),
 ]
 
 FACTOR_NAMES = ["H1 (dissim.)", "H2 (collective)", "H3 (eta10)", "H4 (adaptive)"]
@@ -137,7 +139,7 @@ def load_phase2_data() -> pd.DataFrame:
             prefix = f"IVFSPEA2_{cfg_id}_"
             if folder_name.startswith(prefix):
                 config_key = cfg_id
-                remainder = folder_name[len(prefix):]  # e.g., "ZDT1_M2"
+                remainder = folder_name[len(prefix) :]  # e.g., "ZDT1_M2"
                 parts = remainder.rsplit("_", 1)
                 if len(parts) == 2 and parts[1].startswith("M"):
                     prob_name = parts[0]
@@ -155,16 +157,20 @@ def load_phase2_data() -> pd.DataFrame:
         for mat_file in mat_files:
             igd = load_igd_from_mat(os.path.join(folder_path, mat_file))
             if igd is not None:
-                rows.append({
-                    "Config": config_key,
-                    "Problem": prob_name,
-                    "M": m_val,
-                    "IGD": igd,
-                })
+                rows.append(
+                    {
+                        "Config": config_key,
+                        "Problem": prob_name,
+                        "M": m_val,
+                        "IGD": igd,
+                    }
+                )
 
     df = pd.DataFrame(rows)
     if len(df) > 0:
-        print(f"Loaded {len(df)} IGD values across {df['Config'].nunique()} configurations")
+        print(
+            f"Loaded {len(df)} IGD values across {df['Config'].nunique()} configurations"
+        )
         for cfg_id, label, *_ in CONFIGS:
             n = len(df[df["Config"] == cfg_id])
             if n > 0:
@@ -186,9 +192,7 @@ def compute_median_ranks(df: pd.DataFrame) -> pd.DataFrame:
         medians = {}
         for cfg_id in config_ids:
             vals = df[
-                (df["Config"] == cfg_id)
-                & (df["Problem"] == prob)
-                & (df["M"] == m_val)
+                (df["Config"] == cfg_id) & (df["Problem"] == prob) & (df["M"] == m_val)
             ]["IGD"].values
             if len(vals) > 0:
                 medians[cfg_id] = np.median(vals)
@@ -224,9 +228,7 @@ def friedman_test(df: pd.DataFrame) -> tuple[float, float, np.ndarray]:
         medians = []
         for cfg_id in config_ids:
             vals = df[
-                (df["Config"] == cfg_id)
-                & (df["Problem"] == prob)
-                & (df["M"] == m_val)
+                (df["Config"] == cfg_id) & (df["Problem"] == prob) & (df["M"] == m_val)
             ]["IGD"].values
             medians.append(np.median(vals) if len(vals) > 0 else np.inf)
 
@@ -259,9 +261,7 @@ def wilcoxon_pairwise(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         vec = []
         for prob, m_val, _ in PROBLEMS:
             vals = df[
-                (df["Config"] == cfg_id)
-                & (df["Problem"] == prob)
-                & (df["M"] == m_val)
+                (df["Config"] == cfg_id) & (df["Problem"] == prob) & (df["M"] == m_val)
             ]["IGD"].values
             vec.append(np.median(vals) if len(vals) > 0 else np.inf)
         median_vectors[cfg_id] = np.array(vec)
@@ -391,7 +391,9 @@ def analyze_interactions(avg_ranks: np.ndarray) -> dict:
             "effect_fj": round(effect_fj, 3),
             "effect_both": round(effect_both, 3),
             "interaction": round(interaction, 3),
-            "type": "synergy" if interaction > 0.5 else ("antagonism" if interaction < -0.5 else "additive"),
+            "type": "synergy"
+            if interaction > 0.5
+            else ("antagonism" if interaction < -0.5 else "additive"),
         }
 
     return interactions
@@ -502,9 +504,7 @@ def generate_detail_table(df: pd.DataFrame) -> str:
         # First pass: find best
         for cfg_id in config_ids:
             vals = df[
-                (df["Config"] == cfg_id)
-                & (df["Problem"] == prob)
-                & (df["M"] == m_val)
+                (df["Config"] == cfg_id) & (df["Problem"] == prob) & (df["M"] == m_val)
             ]["IGD"].values
             if len(vals) > 0:
                 med = np.median(vals)
@@ -515,9 +515,7 @@ def generate_detail_table(df: pd.DataFrame) -> str:
         # Second pass: format cells
         for cfg_id in config_ids:
             vals = df[
-                (df["Config"] == cfg_id)
-                & (df["Problem"] == prob)
-                & (df["M"] == m_val)
+                (df["Config"] == cfg_id) & (df["Problem"] == prob) & (df["M"] == m_val)
             ]["IGD"].values
             if len(vals) > 0:
                 cell = format_median_iqr(vals)
@@ -631,7 +629,9 @@ def plot_factor_effects(effects: dict):
 
     fig, ax = plt.subplots(figsize=(8, 5))
     colors = ["#4CAF50" if v > 0 else "#F44336" for v in values]
-    bars = ax.bar(names, values, color=colors, edgecolor="black", linewidth=0.5, alpha=0.8)
+    bars = ax.bar(
+        names, values, color=colors, edgecolor="black", linewidth=0.5, alpha=0.8
+    )
 
     ax.axhline(y=0, color="black", linewidth=0.5)
     ax.set_ylabel("Main Effect (avg rank OFF − avg rank ON)\nPositive = factor helps")
@@ -673,7 +673,7 @@ def plot_interaction_heatmap(interactions: dict):
     vmax = max(abs(matrix.min()), abs(matrix.max()), 1.0)
     im = ax.imshow(
         matrix,
-        cmap="RdBu",
+        cmap="RdBu_r",
         vmin=-vmax,
         vmax=vmax,
         aspect="auto",
@@ -745,7 +745,9 @@ def main():
 
     # Print ranking
     sorted_idx = np.argsort(avg_ranks)
-    print(f"\n{'Rank':<6s} {'Config':<25s} {'H1':>3s} {'H2':>3s} {'H3':>3s} {'H4':>3s} {'Avg Rank':>10s}")
+    print(
+        f"\n{'Rank':<6s} {'Config':<25s} {'H1':>3s} {'H2':>3s} {'H3':>3s} {'H4':>3s} {'Avg Rank':>10s}"
+    )
     print("-" * 60)
     for pos, idx in enumerate(sorted_idx, 1):
         cfg = next(c for c in CONFIGS if c[0] == config_ids[idx])
@@ -772,9 +774,7 @@ def main():
     for i in range(len(config_ids)):
         for j in range(i + 1, len(config_ids)):
             if adj_matrix.iloc[i, j] < ALPHA:
-                sig_pairs.append(
-                    (config_ids[i], config_ids[j], adj_matrix.iloc[i, j])
-                )
+                sig_pairs.append((config_ids[i], config_ids[j], adj_matrix.iloc[i, j]))
 
     print(f"\nSignificant pairs (p_adj < {ALPHA}): {len(sig_pairs)}")
     for ci, cj, p in sorted(sig_pairs, key=lambda x: x[2]):
@@ -793,10 +793,18 @@ def main():
     print("=" * 70)
 
     effects = analyze_factor_effects(avg_ranks)
-    print(f"\n{'Factor':<25s} {'Rank ON':>10s} {'Rank OFF':>10s} {'Effect':>10s} {'Direction':>12s}")
+    print(
+        f"\n{'Factor':<25s} {'Rank ON':>10s} {'Rank OFF':>10s} {'Effect':>10s} {'Direction':>12s}"
+    )
     print("-" * 70)
     for name, info in effects.items():
-        direction = "HELPS" if info["effect"] > 0 else "HURTS" if info["effect"] < 0 else "NEUTRAL"
+        direction = (
+            "HELPS"
+            if info["effect"] > 0
+            else "HURTS"
+            if info["effect"] < 0
+            else "NEUTRAL"
+        )
         print(
             f"{name:<25s} {info['mean_rank_on']:>10.3f} {info['mean_rank_off']:>10.3f} "
             f"{info['effect']:>+10.3f} {direction:>12s}"
@@ -808,7 +816,9 @@ def main():
     print("=" * 70)
 
     interactions = analyze_interactions(avg_ranks)
-    print(f"\n{'Pair':<35s} {'Eff(i)':>8s} {'Eff(j)':>8s} {'Eff(ij)':>8s} {'Inter.':>8s} {'Type':>12s}")
+    print(
+        f"\n{'Pair':<35s} {'Eff(i)':>8s} {'Eff(j)':>8s} {'Eff(ij)':>8s} {'Inter.':>8s} {'Type':>12s}"
+    )
     print("-" * 80)
     for pair, info in interactions.items():
         print(
@@ -851,7 +861,7 @@ def main():
     for pos in range(min(3, len(sorted_idx))):
         idx = sorted_idx[pos]
         cfg = next(c for c in CONFIGS if c[0] == config_ids[idx])
-        print(f"  {pos+1}. {cfg[1]} (rank {avg_ranks[idx]:.2f})")
+        print(f"  {pos + 1}. {cfg[1]} (rank {avg_ranks[idx]:.2f})")
 
     # 9. Save summary JSON
     summary = {

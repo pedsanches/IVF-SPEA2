@@ -12,7 +12,10 @@ end
 
 
 function setupOnce(testCase)
-    setCanonicalIVFV2Path(testCase);
+    paths = setupCanonicalTestPaths();
+    verifyTrue(testCase, contains(which('IVF_V2'), paths.ivf_v2_path));
+    verifyTrue(testCase, contains(which('CalFitness'), paths.ivf_v2_path));
+    verifyTrue(testCase, contains(which('EnvironmentalSelection'), paths.ivf_v2_path));
 end
 
 
@@ -126,18 +129,3 @@ function [Problem, Population, Fitness, Forca, Distancia] = buildInitialState()
     [Fitness, Forca, Distancia] = CalFitness(Population.objs);
 end
 
-
-function setCanonicalIVFV2Path(testCase)
-    project_root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    platemo_root = fullfile(project_root, 'src', 'matlab', 'lib', 'PlatEMO');
-    ivf_v2_path = fullfile(platemo_root, 'Algorithms', ...
-        'Multi-objective optimization', 'IVF-SPEA2-V2');
-
-    addpath(genpath(platemo_root));
-    addpath(ivf_v2_path, '-begin');
-
-    % Ensure this test is actually exercising the v2-specific implementations
-    verifyTrue(testCase, contains(which('IVF_V2'), 'IVF-SPEA2-V2'));
-    verifyTrue(testCase, contains(which('CalFitness'), 'IVF-SPEA2-V2'));
-    verifyTrue(testCase, contains(which('EnvironmentalSelection'), 'IVF-SPEA2-V2'));
-end

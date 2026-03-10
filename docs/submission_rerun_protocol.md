@@ -1,5 +1,9 @@
 # Submission Rerun Protocol (IVF/SPEA2)
 
+Historical note: this document preserves the original v1 submission rerun line.
+For the current v2/C26 manuscript, use `docs/submission_rerun_protocol_v2.md`
+as the canonical evidence protocol.
+
 This protocol is the execution baseline for final manuscript regeneration.
 
 Companion progress document: `docs/submission_progress_plan.md`.

@@ -7,6 +7,12 @@ function tests = test_EnvironmentalSelection
     tests = functiontests(localfunctions);
 end
 
+
+function setupOnce(testCase)
+    paths = setupCanonicalTestPaths();
+    verifyTrue(testCase, contains(which('EnvironmentalSelection'), paths.ivf_v2_path));
+end
+
 %% Test 1: Population size is correctly reduced
 function testPopulationSizeReduction(testCase)
     % This test validates that environmental selection reduces population

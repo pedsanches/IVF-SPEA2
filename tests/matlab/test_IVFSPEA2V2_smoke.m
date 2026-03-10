@@ -11,6 +11,13 @@ function tests = test_IVFSPEA2V2_smoke
 end
 
 
+function setupOnce(testCase)
+    paths = setupCanonicalTestPaths();
+    verifyTrue(testCase, contains(which('IVFSPEA2V2'), paths.ivf_v2_path));
+    verifyTrue(testCase, contains(which('CalFitness'), paths.ivf_v2_path));
+end
+
+
 function testARModeCompletes(testCase)
     [Dec, Obj, Con] = runSmallCase({0.11, 0.10, 0, 0, 3, 1, 0});
 
