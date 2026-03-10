@@ -52,7 +52,7 @@ The **primary** algorithm is IVF/SPEA2 v2:
 ```
 src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2-V2/
 ```
-Class name: `IVFSPEA2V2`. This version incorporates two validated improvements (see `docs/IVF_V2_CONSOLIDATION.md`):
+Class name: `IVFSPEA2V2`. This version incorporates two validated improvements (see `docs/IVFSPEA2_KNOWLEDGE_BASE.md`):
 - **H1 (Dissimilar Father):** Each mother receives a different father, selected for maximum objective-space distance via top-3 candidates + binary tournament by fitness.
 - **H2 (Collective Criterion):** IVF cycles continue while average population fitness improves, rather than requiring a single offspring to beat the father.
 
@@ -99,7 +99,8 @@ Scripts consume `data/processed/` CSVs and produce `results/`. Key scripts: `com
 - Additional metrics are welcome, but IGD and HV are mandatory baselines and must not be dropped.
 
 ### Submission Protocol
-The frozen submission run is documented in `docs/submission_rerun_protocol.md`. Two submission tracks exist:
+The current manuscript evidence model is summarized in `docs/IVFSPEA2_EVIDENCE_MODEL.md`.
+Archived execution procedures remain under `archive/docs-procedural/`. Two submission tracks exist:
 
 **v1 (IVFSPEA2) — original baseline:**
 - Run IDs: **2001–2100** (isolated from historical runs)

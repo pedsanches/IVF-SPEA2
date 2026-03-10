@@ -14,7 +14,7 @@ classdef IVFSPEA2V2 < ALGORITHM
     %------------------------------- Reference --------------------------------
     % IVF/SPEA2 v2: incorporates dissimilar father per mother (H1) and
     % collective continuation criterion (H2), validated through a 3-phase
-    % ablation study (see docs/IVF_V2_CONSOLIDATION.md).
+    % ablation study (see docs/IVFSPEA2_KNOWLEDGE_BASE.md).
     %
     % Base algorithm: E. Zitzler, M. Laumanns, and L. Thiele, SPEA2:
     % Improving the strength Pareto evolutionary algorithm, 2001.

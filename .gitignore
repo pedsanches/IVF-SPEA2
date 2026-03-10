@@ -44,9 +44,12 @@ results/metrics/
 logs/
 experiments/logs/
 src/matlab/lib/PlatEMO/Data/
+paper/build_submission/
 
 # LaTeX build artifacts (keep sources under paper/)
 paper/build/
+paper/src/build/
+paper/src/indent.log
 paper/src/*.aux
 paper/src/*.bbl
 paper/src/*.blg
@@ -58,3 +61,5 @@ paper/src/*.out
 paper/src/*.toc
 paper/src/*.synctex.gz
 paper/src/*.bak*
+*.bak
+*.bak*

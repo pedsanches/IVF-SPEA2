@@ -6,7 +6,7 @@ as the canonical evidence protocol.
 
 This protocol is the execution baseline for final manuscript regeneration.
 
-Companion progress document: `docs/submission_progress_plan.md`.
+Companion progress document (archived): `archive/docs-historical/submission_progress_plan.md`.
 
 ## Alignment decisions (frozen)
 - Final submission evidence for IVF/SPEA2 must come only from the dedicated submission rerun.

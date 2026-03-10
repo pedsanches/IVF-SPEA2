@@ -1,12 +1,11 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.2.17)  10 MAR 2026 16:13
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.2.17)  10 MAR 2026 19:16
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
-**/home/pedro/desenvolvimento/ivfspea2/paper/src/sn-article_submission.tex
-(/home/pedro/desenvolvimento/ivfspea2/paper/src/sn-article_submission.tex
+**sn-article_submission.tex
+(./sn-article_submission.tex
 LaTeX2e <2021-11-15> patch level 1
-L3 programming layer <2022-01-21>
-(/home/pedro/desenvolvimento/ivfspea2/paper/cls/sn-jnl.cls
+L3 programming layer <2022-01-21> (../cls/sn-jnl.cls
 Document Class: sn-jnl 2019/11/18 v0.1: An authoring template for Springer Jour
 nal articles
 (/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
@@ -878,12 +877,6 @@ mission/../figures/pareto_fronts.pdf>]
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [27]
-Underfull \hbox (badness 3240) in paragraph at lines 600--601
-[]\OT1/cmr/m/n/10 The repos-i-tory at [][]$https : / / github . com / pedsanche
-s / IVF-[]SPEA2$[][]
- []
-
-
 Underfull \hbox (badness 1424) in paragraph at lines 601--602
 []\OT1/cmr/m/n/10 Pedro Sanches Zam-brano: con-cep-tu-al-iza-tion, method-ol-og
 y,
@@ -896,11 +889,11 @@ Underfull \hbox (badness 1038) in paragraph at lines 601--602
  []
 
 
-(/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submiss
-ion.bbl
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [28]
+(/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submiss
+ion.bbl
 Underfull \vbox (badness 10000) has occurred while \output is active []
 
  [29]
@@ -925,13 +918,13 @@ Package rerunfilecheck Info: File `sn-article_submission.out' has not changed.
 (rerunfilecheck)             Checksum: 711D085FE451B68D6E3949AA2ABC76A1;6209.
  ) 
 Here is how much of TeX's memory you used:
- 14825 strings out of 480247
- 233073 string characters out of 5896151
- 534069 words of memory out of 5000000
- 32358 multiletter control sequences out of 15000+600000
+ 14828 strings out of 480247
+ 232939 string characters out of 5896151
+ 534104 words of memory out of 5000000
+ 32361 multiletter control sequences out of 15000+600000
  501146 words of font info for 149 fonts, out of 8000000 for 9000
  24 hyphenation exceptions out of 8191
- 85i,15n,90p,1686b,572s stack positions out of 5000i,500n,10000p,200000b,80000s
+ 85i,15n,90p,1639b,568s stack positions out of 5000i,500n,10000p,200000b,80000s
 {/usr/share/texmf/fonts/enc/dvips/cm-super/cm-super-ts1.enc}</usr/share/texli
 ve/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></usr/share/texlive/tex
 mf-dist/fonts/type1/public/amsfonts/cm/cmbx12.pfb></usr/share/texlive/texmf-dis
@@ -964,10 +957,10 @@ onts/cm/cmtt8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm
 /cmtt9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/m
 sbm10.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfrm1000.pfb>
 Output written on /home/pedro/desenvolvimento/ivfspea2/paper/build_submission/s
-n-article_submission.pdf (32 pages, 895067 bytes).
+n-article_submission.pdf (32 pages, 895550 bytes).
 PDF statistics:
- 1490 PDF objects out of 1728 (max. 8388607)
- 792 compressed objects within 8 object streams
- 143 named destinations out of 1000 (max. 500000)
+ 1495 PDF objects out of 1728 (max. 8388607)
+ 797 compressed objects within 8 object streams
+ 144 named destinations out of 1000 (max. 500000)
  286 words of extra memory for PDF output out of 10000 (max. 10000000)
 

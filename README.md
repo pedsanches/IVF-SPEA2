@@ -1,154 +1,110 @@
 # IVF-SPEA2
 
-**In Vitro Fertilization operator for the Strength Pareto Evolutionary Algorithm 2**
+Repository for the IVF/SPEA2 manuscript, code, and reproducibility artifacts.
 
-An enhanced multi-objective evolutionary algorithm that integrates an IVF-inspired operator into SPEA2. Built on the [PlatEMO](https://github.com/BIMK/PlatEMO) platform.
+## Reviewer Guide
 
-## 📋 Prerequisites
+- Main editable manuscript: `paper/src/sn-article.tex`
+- Journal submission source: `paper/src/sn-article_submission.tex`
+- Supplement source: `paper/src/ivfspea2_supplementary_tables.tex`
+- Algorithm and data knowledge: `docs/IVFSPEA2_KNOWLEDGE_BASE.md`
+- Evidence model and claim scope: `docs/IVFSPEA2_EVIDENCE_MODEL.md`
+- Human-readable evidence index: `results/SUBMISSION_EVIDENCE_MAP.md`
+- Machine-readable release inventory: `results/submission_release_manifest.csv`
+- Citation metadata: `CITATION.cff`
+- Historical and procedural materials: `archive/`
 
-- **MATLAB** R2020b+ (or GNU Octave 7+)
-- **Python** 3.10+
-- **LaTeX** (texlive-full + latexmk) — for paper compilation only
+## Canonical Implementation
 
-## 🚀 Quick Start
+- Paper display name: `IVF/SPEA2`
+- Canonical class: `IVFSPEA2V2`
+- Canonical MATLAB path:
+  - `src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2-V2/`
+- Legacy mirror retained only for history:
+  - `src/matlab/ivf_spea2/`
 
-### 1. Setup Python Environment
+For canonical reruns, add only PlatEMO to the MATLAB path and verify:
+
+```matlab
+addpath(genpath('src/matlab/lib/PlatEMO'));
+which IVFSPEA2V2 -all
+```
+
+## Current Default Configuration
+
+| Parameter | Default |
+|-----------|---------|
+| C | 0.12 |
+| R | 0.225 |
+| M | 0.3 |
+| V | 0.1 |
+| Cycles | 2 |
+
+## Reproducing Core Artifacts
+
+### Python setup
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Run MATLAB Experiments
-
-Open MATLAB, navigate to the project root, and run:
-
-```matlab
-% Add PlatEMO to path
-addpath(genpath('src/matlab/lib/PlatEMO'));
-
-% Launch PlatEMO GUI
-platemo
-```
-
-Important: the canonical IVF/SPEA2 implementation used by experiment scripts and
-submission reruns is:
-
-- `src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2`
-
-The directory `src/matlab/ivf_spea2` is a legacy mirror and should not be added
-to the MATLAB path for canonical runs.
-
-Or run experiments programmatically:
+### Canonical synthetic rerun
 
 ```matlab
 addpath(genpath('src/matlab/lib/PlatEMO'));
-run('experiments/run_ivfspea2_all_benchmarks_submission.m');
+run('experiments/run_ivfspea2v2_submission.m');
 ```
 
-### 3. Analyze Results
+### Tests
 
 ```bash
-source .venv/bin/activate
-python src/python/analysis/compute_iqr_tables.py
-```
-
-For the submission-alignment package, use the scripts listed in
-`docs/submission_rerun_protocol.md` and `docs/submission_progress_plan.md`.
-
-### 4. Run Tests
-
-```bash
-# MATLAB tests
 matlab -batch "run('tests/matlab/run_tests.m')"
-
-# Python tests
-python -m pytest tests/python/ -v
+python3 -m pytest tests/python/ -v
 ```
 
-### 5. Compile Paper
+### Paper build
 
 ```bash
-cd paper && make
+make -C paper
 ```
 
-## 📁 Project Structure
+## Repository Layout
 
-```
-ivfspea2/
-├── config/                  # Configuration files
-├── data/
-│   ├── processed/           # Processed metric CSV files
-│   ├── raw/                 # Raw experiment output (gitignored)
-│   └── temp/                # Temporary data (gitignored)
-├── docs/                    # Documentation & manuals
-├── paper/                   # LaTeX paper source
-├── results/
-│   ├── figures/             # Generated plots (gitignored)
-│   └── metrics/             # Computed metrics
-├── src/
-│   ├── matlab/
-│   │   ├── ivf_spea2/       # Legacy mirror (non-canonical)
-│   │   │   ├── IVFSPEA2.m   # Main algorithm class
-│   │   │   ├── IVF.m        # IVF operator
-│   │   │   ├── CalFitness.m # SPEA2 fitness calculation
-│   │   │   └── EnvironmentalSelection.m
-│   │   └── lib/PlatEMO/     # PlatEMO framework + canonical IVF-SPEA2
-│   └── python/
-│       └── analysis/        # Analysis & visualization scripts
-├── tests/
-│   ├── matlab/              # MATLAB unit tests
-│   └── python/              # Python unit tests (pytest)
-├── .gitignore
-├── Makefile
-├── README.md
-└── requirements.txt
+- `paper/` - manuscript, bibliography, class files, and current figure set
+- `docs/` - condensed knowledge docs only
+- `src/` - canonical MATLAB implementation and Python analysis code
+- `experiments/` - experiment runners and post-processing entry points
+- `data/processed/` - processed CSVs and fronts used by the paper
+- `results/` - frozen evidence, tables, and machine-readable inventories
+- `tests/` - MATLAB and Python regression checks
+- `archive/` - historical, superseded, and procedural materials preserved without deletion
+
+## How To Cite
+
+Repository citation metadata is stored in `CITATION.cff`.
+
+Minimal BibTeX form:
+
+```bibtex
+@software{zambrano2026ivfspea2,
+  author  = {Zambrano, Pedro Sanches and Souza, Eduardo Faria de and Dantas, Altino and Sampaio, Savio Menezes and Camilo-Junior, Celso G.},
+  title   = {IVF-SPEA2},
+  version = {submission-snapshot-2026-03},
+  year    = {2026},
+  url     = {https://github.com/pedsanches/IVF-SPEA2}
+}
 ```
 
-## 📊 Algorithm Parameters
+## Notes
 
-| Parameter | Default | Description |
-|-----------|---------|-------------|
-| C | 0.11 | Collection rate (fraction of population) |
-| R | 0.1 | IVF trigger ratio |
-| M | 0.5 | Fraction of mothers to mutate |
-| V | 0.5 | Fraction of decision variables to mutate |
-| Cycles | 3 | Maximum IVF cycles per generation |
-| N_Offspring | 1 | Offspring per crossover |
-| EARN | 0 | 0: EAR mode, 1: EARN mode |
-| N_Obj_Limit | 0 | Father selection limit |
+- Procedural records were intentionally moved to `archive/docs-procedural/` and
+  `archive/results-procedural/`.
+- The visible documentation surface is now limited to condensed knowledge and
+  evidence summaries.
+- New experiments should preserve both `IGD` and `HV` for every evaluated configuration.
 
-## 🧭 Submission Alignment Docs
-
-For the current submission rerun and evidence alignment workflow:
-
-- `docs/submission_rerun_protocol.md` — frozen protocol, integrity rules, and acceptance criteria.
-- `docs/submission_progress_plan.md` — progress planning, workstreams, risks, and execution cadence.
-- `scripts/monitor_submission_progress.sh` — offline progress monitor for isolated submission runs.
-
-## 🗂️ Experiment Tracks (Phase Semantics)
-
-To avoid ambiguity between different "phase" labels used in this repository:
-
-- `docs/IVFSPEA2V2_EXPERIMENT_TRACKS.md` — canonical mapping of tracks and phase names.
-- `docs/IVF_V2_CONSOLIDATION.md` — discovery phases (1/2/3).
-- `docs/IVFSPEA2V2_TUNING_PIPELINE.md` — tuning phases (A/B/C).
-
-## 🔒 Implementation Source Of Truth
-
-- Canonical algorithm path:
-  - `src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2`
-- To verify path precedence inside MATLAB:
-  - `which IVFSPEA2 -all`
-- Expected canonical first hit:
-  - `.../src/matlab/lib/PlatEMO/Algorithms/Multi-objective optimization/IVF-SPEA2/IVFSPEA2.m`
-
-## 📖 References
-
-- E. Zitzler, M. Laumanns, and L. Thiele, *SPEA2: Improving the Strength Pareto Evolutionary Algorithm*, 2001.
-- Ye Tian, Ran Cheng, Xingyi Zhang, and Yaochu Jin, *PlatEMO: A MATLAB platform for evolutionary multi-objective optimization*, IEEE CIM, 2017, 12(4): 73-87.
-
-## 📄 License
+## License
 
 This project uses PlatEMO for research purposes. See PlatEMO's license for details.

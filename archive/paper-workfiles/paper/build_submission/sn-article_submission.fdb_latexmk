@@ -1,12 +1,13 @@
 # Fdb version 3
-["bibtex /home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission"] 1773169885 "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux" "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.bbl" "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission" 1773169886
-  "/home/pedro/desenvolvimento/ivfspea2/paper/bib/../bib/sn-bibliography.bib" 1773169293 14136 bc361260d44a7bec48ddf1537edda14c ""
-  "/home/pedro/desenvolvimento/ivfspea2/paper/bib/bst/sn-mathphys-ay.bst" 1771351584 64023 05b1181d970e8ec37922f99c68cbf16a ""
-  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux" 1773169886 23299 3e5ef59eeca357d6ec5f110b833b1c8d "pdflatex"
+["bibtex /home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission"] 1773180985 "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux" "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.bbl" "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission" 1773180986
+  "../bib/../bib/sn-bibliography.bib" 1773180865 14507 216a5c87ae72fd42aad2ac77a102973e ""
+  "../bib/bst/sn-mathphys-ay.bst" 1771351584 64023 05b1181d970e8ec37922f99c68cbf16a ""
+  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux" 1773180986 23441 d81a8372fe1085017ab1f8005ff56e97 "pdflatex"
   (generated)
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.bbl"
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.blg"
-["pdflatex"] 1773169885 "sn-article_submission.tex" "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.pdf" "sn-article_submission" 1773169886
+["pdflatex"] 1773180985 "sn-article_submission.tex" "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.pdf" "sn-article_submission" 1773180986
+  "../cls/sn-jnl.cls" 1771351584 55857 7d4515312123fd1744517a7415d792ff ""
   "/etc/texmf/web2c/texmf.cnf" 1771342382 475 c0e671620eb5563b2130f56340a5fde8 ""
   "/home/pedro/.texlive2021/texmf-var/web2c/pdftex/pdflatex.fmt" 1771353071 1405657 b103c8bc77c437d0b1816882379d5ea6 ""
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/../figures/boxplot_igd_m2.pdf" 1773105344 50350 022791bf3a8797830f6272fa23f149ff ""
@@ -18,10 +19,9 @@
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/../figures/heatmap_a12_M3.pdf" 1773105347 59967 460ef4e2a1880700495478e46e36fa1b ""
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/../figures/pareto_fronts.pdf" 1773105347 78591 5cc71fd01c426abc8dedee6f62b32875 ""
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/../figures/tuning_heatmap_combined.pdf" 1773105153 33131 07becc9dae7ee29855b6391d46979623 ""
-  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux" 1773169886 23299 3e5ef59eeca357d6ec5f110b833b1c8d "pdflatex"
-  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.bbl" 1773169885 20849 85314657a1391686201d82a794d2e42e "bibtex /home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission"
-  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.out" 1773169886 6209 711d085fe451b68d6e3949aa2abc76a1 "pdflatex"
-  "/home/pedro/desenvolvimento/ivfspea2/paper/cls/sn-jnl.cls" 1771351584 55857 7d4515312123fd1744517a7415d792ff ""
+  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux" 1773180986 23441 d81a8372fe1085017ab1f8005ff56e97 "pdflatex"
+  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.bbl" 1773180985 21331 560c9d3a59182bcaea20559e6cd9719c "bibtex /home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission"
+  "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.out" 1773180986 6209 711d085fe451b68d6e3949aa2abc76a1 "pdflatex"
   "/usr/share/texlive/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/jknappen/ec/tcrm1000.tfm" 1136768653 1536 e07581a4bb3136ece9eeb4c3ffab8233 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmbsy5.tfm" 1246382020 1120 1e8878807317373affa7f7bba4cf2f6a ""
@@ -193,7 +193,7 @@
   "/usr/share/texmf/fonts/type1/public/cm-super/sfrm1000.pfb" 1636152094 138258 6525c253f16cededa14c7fd0da7f67b2 ""
   "/usr/share/texmf/web2c/texmf.cnf" 1644012257 39432 7155514e09a3d69036fac785183a21c2 ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1771588663 4379155 98693266ff65f58d9f98aff394de12d2 ""
-  "sn-article_submission.tex" 1773169839 85370 c459e09d312240846330e080b5cac0f9 ""
+  "sn-article_submission.tex" 1773180866 85423 949b566ce14a55b79e31762971078839 ""
   (generated)
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.aux"
   "/home/pedro/desenvolvimento/ivfspea2/paper/build_submission/sn-article_submission.log"

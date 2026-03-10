@@ -1,6 +1,6 @@
 %% BioMed_Central_Bib_Style_v1.01
 
-\begin{thebibliography}{40}
+\begin{thebibliography}{41}
 % BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
 \ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
 \ifx \binits  \undefined \def \binits#1{#1}\fi
@@ -641,6 +641,24 @@ TIK report
 \endbibitem
 
 %%% 40
+\bibitem[\protect\citeauthoryear{Zambrano
+  et~al.}{2026}]{zambrano2026ivfspea2repo}
+\begin{botherref}
+\oauthor{\bsnm{Zambrano}, \binits{P.S.}},
+\oauthor{\bsnm{Souza}, \binits{E.F.d.}},
+\oauthor{\bsnm{Dantas}, \binits{A.}},
+\oauthor{\bsnm{Sampaio}, \binits{S.M.}},
+\oauthor{\bsnm{Camilo-Junior}, \binits{C.G.}}:
+{IVF-SPEA2}.
+GitHub repository.
+Submission snapshot 2026-03
+(2026).
+\url{https://github.com/pedsanches/IVF-SPEA2}
+Accessed 2026-03-10
+\end{botherref}
+\endbibitem
+
+%%% 41
 \bibitem[\protect\citeauthoryear{Zitzler et~al.}{2003}]{zitzler2004performance}
 \begin{barticle}
 \bauthor{\bsnm{Zitzler}, \binits{E.}},
