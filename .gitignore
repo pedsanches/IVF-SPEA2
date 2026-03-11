@@ -44,7 +44,6 @@ results/metrics/
 logs/
 experiments/logs/
 src/matlab/lib/PlatEMO/Data/
-paper/build_submission/
 
 # LaTeX build artifacts (keep sources under paper/)
 paper/build/

@@ -4,8 +4,8 @@ Repository for the IVF/SPEA2 manuscript, code, and reproducibility artifacts.
 
 ## Reviewer Guide
 
-- Main editable manuscript: `paper/src/sn-article.tex`
-- Journal submission source: `paper/src/sn-article_submission.tex`
+- Main and only manuscript source: `paper/src/sn-article.tex`
+- Main manuscript PDF output: `paper/build/sn-article.pdf`
 - Supplement source: `paper/src/ivfspea2_supplementary_tables.tex`
 - Algorithm and data knowledge: `docs/IVFSPEA2_KNOWLEDGE_BASE.md`
 - Evidence model and claim scope: `docs/IVFSPEA2_EVIDENCE_MODEL.md`
