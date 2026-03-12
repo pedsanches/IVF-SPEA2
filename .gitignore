@@ -38,7 +38,9 @@ data/raw/
 data/temp/
 data/external/
 
-# Derived results and logs
+# Derived results and logs (large trace CSVs exceed GitHub 100 MB limit)
+results/ivf_trace/trace_child_records.csv
+results/ivf_trace/trace_cycle_summary.csv
 results/figures/
 results/metrics/
 logs/

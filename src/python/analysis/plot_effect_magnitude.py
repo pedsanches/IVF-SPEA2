@@ -176,7 +176,7 @@ def main():
 
         ax.set_xlim(-CLIP - 1, CLIP + 1)
         ax.set_yticks(range(len(sub)))
-        ax.set_yticklabels(sub["label"], fontsize=6.5)
+        ax.set_yticklabels(sub["label"], fontsize=5.2)
         ax.invert_yaxis()
         ax.axvline(0, color="black", linewidth=0.5, linestyle="-")
         ax.set_xlabel("Median IGD improvement over SPEA2 (%)")

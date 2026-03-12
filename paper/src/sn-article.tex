@@ -111,6 +111,7 @@
 %%=============================================================%%
 
 \author*[1]{\fnm{Pedro Sanches} \sur{Zambrano}}\email{pedrosanches@discente.ufg.br}
+%% TODO: Add ORCID iDs in the submission portal (guidelines require at least the corresponding author's ORCID)
 
 \author[1]{\fnm{Eduardo Faria} \spfx{de} \sur{Souza}}
 
@@ -458,9 +459,16 @@ Because parameter selection used the 12-problem tuning subset, the most decision
 
 Over the full synthetic suite, IVF/SPEA2 achieves significant IGD improvements in 23 of 28 bi-objective instances with 3 losses, and 18 of 23 tri-objective instances with 1 loss. After Holm--Bonferroni correction, the counts become 22/3/3 for $M=2$ and 15/1/7 for $M=3$. Table~\ref{tab:claims_summary} consolidates these counts alongside the secondary hypervolume indicator. Hypervolume broadly supports the same pattern, with its losses concentrated on disconnected or irregular front geometries.
 
-Per-instance IGD improvements over SPEA2 reach up to 24\% (WFG1, $M=2$) and 9\% (WFG3, $M=3$), with positive median changes on 24 of 28 and 21 of 23 instances, respectively. The degradations concentrate on instances with disconnected or irregular front geometry, analyzed in Section~\ref{subsec:discussion-mechanism}. Per-instance tables are provided in Appendix~\ref{app:tables}.
+Per-instance median IGD shifts provide a complementary practical view of the host comparison. Fig.~\ref{fig:effect-magnitude} plots the percentage improvement of IVF/SPEA2 over SPEA2 on every synthetic instance and distinguishes the 39 out-of-sample cases from the 12 instances used during tuning. The purpose of this figure is not to add another significance layer, but to show where the host-level gain is concentrated and whether the observed advantage is confined to tuned cases. The pattern is broad but mostly moderate: the median shift is positive on 24 of 28 bi-objective instances and 21 of 23 tri-objective instances, with overall median improvements of +1.25\% and +0.99\%, respectively. The strongest positive excursion occurs on WFG1 ($M=2$, +24.1\%), whereas the negative bars are concentrated on disconnected or irregular cases, especially WFG2, WFG3, and WFG9 at $M=2$ and WFG2 at $M=3$. Positive bars also remain predominant in the out-of-sample partition, which is the key generalization target of the study. Per-instance tables are provided in Appendix~\ref{app:tables}.
 
-Figs.~\ref{fig:boxplot-m2} and~\ref{fig:boxplot-m3} display the IGD distributions for IVF/SPEA2 versus SPEA2 across all instances. The tight, well-separated boxes on many ZDT and DTLZ instances show that the wins are not outlier driven, whereas the wide spread on DTLZ4($M=3$) foreshadows the bimodal convergence regime discussed later.
+\begin{figure*}[t]
+	\centering
+	\includegraphics[width=0.84\textwidth]{../figures/effect_magnitude_igd.pdf}
+	\caption{Per-instance median IGD improvement of IVF/SPEA2 over SPEA2 on all synthetic instances. Positive values favor IVF/SPEA2 because lower IGD is better; negative values indicate degradation. Dark blue bars denote out-of-sample instances not used during tuning, light blue bars denote the 12 tuning instances, and red bars denote negative median shifts. Values beyond $\pm 15\%$ are clipped for display and annotated with their true magnitude.}
+	\label{fig:effect-magnitude}
+\end{figure*}
+
+Whereas Fig.~\ref{fig:effect-magnitude} localizes the median effect size instance by instance, Figs.~\ref{fig:boxplot-m2} and~\ref{fig:boxplot-m3} display the full IGD distributions for IVF/SPEA2 versus SPEA2 across all instances. The tight, well-separated boxes on many ZDT and DTLZ instances show that the wins are not outlier driven, whereas the wide spread on DTLZ4($M=3$) foreshadows the bimodal convergence regime discussed later.
 
 \begin{figure*}[t]
 	\centering
@@ -475,7 +483,7 @@ Figs.~\ref{fig:boxplot-m2} and~\ref{fig:boxplot-m3} display the IGD distribution
 \end{figure*}
 
 \subsection{Exploratory Positioning Against Additional Baselines}\label{subsec:results-detailed}
-Exploratory multi-baseline results are reported in Online Resource~1; they are useful for regime interpretation but do not replace the primary IVF/SPEA2-versus-SPEA2 comparison. The suite-level pattern is nevertheless consistent with the host-specific claim. In the bi-objective setting, IVF/SPEA2 beats SPEA2 on all five ZDT instances and all seven DTLZ instances. On WFG, the record against SPEA2 is 4/3/2, with losses concentrated on WFG2, WFG3, and WFG9, all of which involve disconnected or irregular front structures. On MaF, the record is 7/0/0. In the tri-objective setting, the corresponding records against SPEA2 are 6/0/1 on DTLZ, 6/1/2 on WFG, and 6/0/1 on MaF. The dominant tri-objective loss remains WFG2, while DTLZ4 and MaF5 exhibit high dispersion rather than a uniformly poor median.
+Exploratory multi-baseline results are reported in Supplementary Information~1; they are useful for regime interpretation but do not replace the primary IVF/SPEA2-versus-SPEA2 comparison. The suite-level pattern is nevertheless consistent with the host-specific claim. In the bi-objective setting, IVF/SPEA2 beats SPEA2 on all five ZDT instances and all seven DTLZ instances. On WFG, the record against SPEA2 is 4/3/2, with losses concentrated on WFG2, WFG3, and WFG9, all of which involve disconnected or irregular front structures. On MaF, the record is 7/0/0. In the tri-objective setting, the corresponding records against SPEA2 are 6/0/1 on DTLZ, 6/1/2 on WFG, and 6/0/1 on MaF. The dominant tri-objective loss remains WFG2, while DTLZ4 and MaF5 exhibit high dispersion rather than a uniformly poor median.
 
 Exploratory average-rank analysis places IVF/SPEA2 second for $M=2$ (3.11) and first for $M=3$ (2.22) across the nine algorithms considered, but we treat those ranks only as contextual navigation because the confirmatory question in this paper is host improvement rather than global algorithm ordering.
 
@@ -517,7 +525,7 @@ Table~\ref{tab:engineering} summarizes the pairwise signs against IVF/SPEA2 acro
 	\noindent\textsuperscript{b} MOEA/D is excluded because it yields 0/60 valid runs; SPEA2+SDE contributes 18/60 valid runs only, which reduces statistical power for that pairwise comparison.
 \end{table}
 
-To show indicator magnitude and dispersion together with feasibility coverage, Fig.~\ref{fig:engineering-profiles} reports the median and IQR for each algorithm/problem under both IGD and HV, with explicit valid-run annotations ($n$). The figure confirms full coverage ($n=60$) on RWMOP9 and RWMOP21, and heterogeneous coverage on RWMOP8 (SPEA2+SDE: $n=18$; MOEA/D: $n=0$). Representative engineering fronts are provided in Online Resource~1.
+To show indicator magnitude and dispersion together with feasibility coverage, Fig.~\ref{fig:engineering-profiles} reports the median and IQR for each algorithm/problem under both IGD and HV, with explicit valid-run annotations ($n$). The figure confirms full coverage ($n=60$) on RWMOP9 and RWMOP21, and heterogeneous coverage on RWMOP8 (SPEA2+SDE: $n=18$; MOEA/D: $n=0$). Representative engineering fronts are provided in Supplementary Information~1.
 
 \begin{figure*}[t]
 	\centering
@@ -529,7 +537,7 @@ The IGD--HV discordance on RWMOP9 illustrates a convergence--spread trade-off be
 
 \FloatBarrier
 \subsection{Supportive Design Validation}\label{subsec:ablation}
-This section tests whether dissimilar-father selection and collective cycle continuation independently contribute to performance, or whether they are best understood as implementation refinements of the host-specific coupling. Supportive ablation material is collected in Online Resource~1 because it does not underpin the paper's primary confirmatory claim. Three points matter for the main manuscript. First, on the 12-problem tuning subset, neither dissimilar-father selection nor collective cycle continuation produces a strong signal in isolation. Second, in the descriptive factorial stage, the combination of both refinements is the strongest pairing, but the omnibus Friedman test is non-significant and we therefore do not treat that interaction as confirmatory evidence. Third, in the full-suite follow-up, the promoted v2 implementation is nearly equivalent to the earlier v1 on synthetic IGD (0/50/1) while remaining clearly favorable against canonical SPEA2: 25/25/1 on IGD and 28/21/2 on HV. We therefore interpret dissimilar-father selection and collective cycle continuation as implementation refinements that support the host-specific coupling rather than as independent headline claims.
+This section tests whether dissimilar-father selection and collective cycle continuation independently contribute to performance, or whether they are best understood as implementation refinements of the host-specific coupling. Supportive ablation material is collected in Supplementary Information~1 because it does not underpin the paper's primary confirmatory claim. Three points matter for the main manuscript. First, on the 12-problem tuning subset, neither dissimilar-father selection nor collective cycle continuation produces a strong signal in isolation. Second, in the descriptive factorial stage, the combination of both refinements is the strongest pairing, but the omnibus Friedman test is non-significant and we therefore do not treat that interaction as confirmatory evidence. Third, in the full-suite follow-up, the promoted v2 implementation is nearly equivalent to the earlier v1 on synthetic IGD (0/50/1) while remaining clearly favorable against canonical SPEA2: 25/25/1 on IGD and 28/21/2 on HV. We therefore interpret dissimilar-father selection and collective cycle continuation as implementation refinements that support the host-specific coupling rather than as independent headline claims.
 
 
 
@@ -561,7 +569,7 @@ Conversely, limitations emerge on specific problem structures through identifiab
 
 To make the DTLZ4 bimodal regime directly inspectable without post hoc cherry-picking, Fig.~\ref{fig:dtlz4-bimodal} uses a pre-defined selection rule over the 60-run cohort: \emph{good} run $\text{IGD} \leq Q_1$ and \emph{bad} run $\text{IGD} \geq Q_3$ with $\text{IGD} > 0.1$. The selected good run has IGD $=5.38\times10^{-2}$ and the selected bad run has IGD $=5.41\times10^{-1}$, with 35/60 runs in the low-IGD mode ($\leq 0.1$) and 25/60 in the high-IGD mode ($>0.1$).
 
-\begin{figure*}[t]
+\begin{figure*}[!htb]
 	\centering
 	\includegraphics[width=0.86\textwidth]{../figures/dtlz4_bimodal_good_bad.pdf}
 	\caption{DTLZ4 ($M=3$) bimodal convergence regimes under IVF/SPEA2. Representative runs were selected by a pre-defined criterion: good run with $\text{IGD} \leq Q_1$ and bad run with $\text{IGD} \geq Q_3$ and $\text{IGD} > 0.1$. For the 60-run cohort, $Q_1=5.39\times10^{-2}$ and $Q_3=5.41\times10^{-1}$, yielding the representative good and bad runs shown.}
@@ -570,14 +578,28 @@ To make the DTLZ4 bimodal regime directly inspectable without post hoc cherry-pi
 
 Representative success and failure fronts are shown in Fig.~\ref{fig:pareto-fronts} under the same median-IGD run criterion used across panels and algorithms. On DTLZ2, all methods track the reference front closely (success regime), whereas on WFG2 the IVF/SPEA2 cloud shows larger gaps and off-front dispersion than the comparators (failure regime).
 
-\begin{figure*}[t]
+\begin{figure*}[!htb]
 	\centering
 	\includegraphics[width=0.92\textwidth]{../figures/pareto_fronts.pdf}
 	\caption{Representative objective-space fronts from median-IGD runs. (a) DTLZ2 ($M=2$): IVF/SPEA2, SPEA2, NSGA-III, and MOEA/D all track the regular reference front (success regime). (b) WFG2 ($M=3$): IVF/SPEA2 shows visible gaps and off-front dispersion relative to SPEA2, NSGA-III, MOEA/D, and the disconnected reference structure (failure regime). (c) RWMOP9 ($M=2$): engineering comparison among IVF/SPEA2, SPEA2, NSGA-III, and AR-MOEA, illustrating the spread-quality trade-off discussed in Section~\ref{subsec:engineering}.}
 	\label{fig:pareto-fronts}
 \end{figure*}
 
-These case-specific analyses suggest that the primary failure mode of IVF/SPEA2 is not IVF in isolation but the \emph{interaction} between IVF-generated offspring density and SPEA2's truncation mechanism, a conflict that becomes more pronounced as density pressure increases.
+The preceding figures show population-level outcomes; the next two zoom into individual IVF cycles. Fig.~\ref{fig:ivf-trace-panels} makes the operator-level mechanism directly observable on two pre-specified bi-objective trace cases: WFG7 ($M=2$), an out-of-sample Holm-supported gain, and WFG2 ($M=2$), a Holm-supported loss. For each case, 30 trace runs were generated; the displayed panel is cycle~1 from the run within one IGD interquartile range of the case median that has the most favorable or unfavorable median $\Delta d_{PF}$. On WFG7 (panel~a), the continuous front allows dissimilar-father selection to spread parents along different regions of the same front; in the selected cycle, 9 of 12 children (75\%) are closer to the reference front than their best parent. On WFG2 (panel~b), the inter-segment failure mode identified above is directly visible: all 12 children (100\%) are farther from the reference front than their best parent.
+
+\begin{figure*}[!htb]
+	\centering
+	\includegraphics[width=0.92\textwidth]{../figures/ivf_trace_mechanistic_panels.pdf}
+	\caption{Operator-level trace of cycle-1 episodes on bi-objective instances (panel selection protocol described in text). (a)~WFG7: mothers (blue) and dissimilar fathers (orange) span a continuous front; 75\% of children (green) improve over the best parent. (b)~WFG2: the same pairing rule crosses disconnected front segments; 100\% of children (red) degrade. Grey dots: reference front; black rings: children selected into the archive.}\label{fig:ivf-trace-panels}
+\end{figure*}
+
+A single cycle illustrates the mechanism but not its cumulative effect. Fig.~\ref{fig:ivf-trace-distance} therefore aggregates $\Delta d_{PF}$ over all IVF cycles across the same 30 traced runs per case as a function of dissimilar-father distance. On WFG7, the binned median stays near break-even regardless of parental distance, indicating that large H1 distances are not inherently harmful on a continuous front. On WFG2, the median is positive throughout and grows with distance, consistent with higher probability of crossing segment boundaries at larger separations. On DTLZ4 ($M=3$), the bimodal structure discussed above re-emerges: the cohort mixes convergent and non-convergent trajectories, yielding a positive median even at moderate distances.
+
+\begin{figure*}[!htb]
+	\centering
+	\includegraphics[width=0.92\textwidth]{../figures/ivf_trace_distance_vs_delta.pdf}
+	\caption{Dissimilar-father distance versus offspring quality ($\Delta d_{PF}$) for the three trace cases (WFG7, WFG2, DTLZ4), aggregated over all IVF cycles across 30 runs per case. Grey dots: individual children; red curve: binned median; shaded band: interquartile range. Positive $\Delta d_{PF}$: child farther from the reference front than the best parent (harmful); dashed line: break-even.}\label{fig:ivf-trace-distance}
+\end{figure*}
 
 \subsection{Sensitivity and Tuning Implications}\label{subsec:discussion-sensitivity}
 The tuning pipeline described in Section~\ref{subsec:sensitivity} yields two implications for practitioners. First, the absence of corrected IGD differences between C26 and A43 suggests that the EAR-PA mutation contribution and the execution/collection refinement affect partially separable aspects of the search process. After Holm--Bonferroni correction, the comparison is 0/12/0. This is weaker than a formal orthogonality claim, but it still indicates that useful performance can be obtained from more than one nearby operating point rather than from a single brittle configuration.
@@ -597,11 +619,15 @@ The tuning arc closes without major contradictions. On the 12-problem tuning sub
 
 Three follow-up directions emerge from the failure modes identified in Section~\ref{subsec:discussion-mechanism}. First, the WFG2/WFG9 losses suggest that \emph{topology-aware mating restriction} could reduce offspring placement in dominated inter-segment gaps. Specifically, the current front could be clustered in objective space and IVF crossover restricted to parents within the same segment; a lightweight online connectivity detector would make this adaptive without prior knowledge of front geometry. Second, the observation that IVF offspring on disconnected fronts are often rejected by density-based truncation motivates an \emph{adaptive IVF intensity} mechanism: monitoring offspring survival rates across generations and reducing the collection rate~$c$ or cycle count when survival drops below a threshold could preserve gains on regular fronts while limiting degradation on irregular ones. Third, because the primary failure mode appears to be the interaction between IVF-generated density and SPEA2's $k$-NN truncation rather than the IVF operator alone, \emph{host-transfer variants} should be evaluated on broader real-world and higher-dimensional benchmarks with $M>3$ objectives. These variants would couple IVF with alternative archiving strategies, such as $\varepsilon$-dominance archiving or reference-point-based selection. Overall, the present evidence supports IVF/SPEA2 as a conditional, host-specific improvement over SPEA2, with the clearest value on regular-front moderate-objective problems and weaker justification when front geometry is irregular.
 
-\section*{Online Resources}
+\section*{Supplementary Information}
 
-Online Resource~1 contains the exploratory average-rank figure, representative engineering front plots, and the supportive ablation tables/figure. Per-instance IGD and HV tables are provided in Appendix~\ref{app:tables}. All supplementary items use the same cohort filtering, testing rules, and sign conventions described in Section~\ref{subsec:stats}.
+Supplementary Information~1 (PDF) contains the following material: the exploratory Friedman average-rank figure across all nine algorithms, representative engineering Pareto-front plots for RWMOP9, RWMOP21, and RWMOP8, and the supportive ablation tables and figure for the dissimilar-father and collective-cycle-continuation design refinements. Per-instance IGD and HV tables are provided in Appendix~\ref{app:tables}. All supplementary items use the same cohort filtering, testing rules, and sign conventions described in Section~\ref{subsec:stats}.
 
 \backmatter
+
+\bmhead{Acknowledgments}
+
+Not applicable.
 
 \section*{Declarations}
 
@@ -624,7 +650,7 @@ Online Resource~1 contains the exploratory average-rank figure, representative e
 
 \section{Per-Instance IGD and HV Tables}\label{app:tables}
 
-Tables~\ref{tab:igd_per_instance_m2}--\ref{tab:hv_per_instance_m3} report the median and interquartile range of IGD and HV for all synthetic instances. Significance symbols follow the same conventions as the main text (Wilcoxon rank-sum, $\alpha=0.05$, from IVF/SPEA2's perspective).
+Tables~\ref{tab:igd_per_instance_m2}--\ref{tab:hv_per_instance_m3} report the median and interquartile range of IGD and HV for all synthetic instances. Significance symbols follow the same conventions as the main text (Wilcoxon rank-sum, $\alpha=0.05$, from IVF/SPEA2's perspective). Several algorithm--instance combinations exhibit IQR values that are orders of magnitude larger than the corresponding median (e.g., MOEA/D on DTLZ7/MaF7, AR-MOEA on DTLZ4 at $M{=}2$, and multiple algorithms on MaF5). These extreme IQR values reflect bimodal or multi-modal convergence behavior in which a substantial fraction of the 60 runs fails to reach the Pareto front, producing a mixture of low- and high-IGD outcomes. The IVF/SPEA2 case on DTLZ4 ($M{=}3$) is discussed in Section~\ref{subsec:discussion-mechanism}; the remaining cases are not specific to IVF and are consistent with known difficulty profiles of the respective benchmark--algorithm pairings.
 
 \begin{landscape}
 	{\tiny
